@@ -10,7 +10,7 @@ import geopandas as gpd
 import requests
 from shapely.validation import make_valid
 
-from sp_tennis_courts.config import carregar_definicoes
+from sp_tennis_courts.config import CAMINHO_CONFIG_PADRAO, PASTA_CV, carregar_definicoes
 from sp_tennis_courts.logging_utils import configurar_logger
 
 URL_MALHA_IBGE_SP = (
@@ -29,7 +29,7 @@ def calcular_sha256(caminho: Path) -> str:
 
 
 def baixar_malha_ibge(
-    destino_raw: Path = Path("data/raw/sp_municipio_ibge_3550308_raw.geojson"),
+    destino_raw: Path = PASTA_CV / "data/raw/sp_municipio_ibge_3550308_raw.geojson",
     url: str = URL_MALHA_IBGE_SP,
     timeout_s: int = 60,
 ) -> Path:
@@ -44,7 +44,7 @@ def baixar_malha_ibge(
 def atualizar_manifesto(
     chave: str,
     registro: dict[str, Any],
-    caminho_manifesto: Path = Path("data/manifest.json"),
+    caminho_manifesto: Path = PASTA_CV / "data/manifest.json",
 ) -> Path:
     """Atualiza ou cria uma entrada no arquivo data/manifest.json."""
     caminho_manifesto.parent.mkdir(parents=True, exist_ok=True)
@@ -63,9 +63,9 @@ def atualizar_manifesto(
 
 def processar_malha_municipal(
     caminho_raw: Path,
-    destino_gpkg: Path = Path("data/raw/sp_municipio_31983.gpkg"),
-    caminho_config: Path = Path("configs/definitions.yaml"),
-    caminho_manifesto: Path = Path("data/manifest.json"),
+    destino_gpkg: Path = PASTA_CV / "data/raw/sp_municipio_31983.gpkg",
+    caminho_config: Path = CAMINHO_CONFIG_PADRAO,
+    caminho_manifesto: Path = PASTA_CV / "data/manifest.json",
     url_origem: str = URL_MALHA_IBGE_SP,
 ) -> dict[str, Any]:
     """Valida geometria, reprojeta para o CRS de trabalho e registra no manifesto."""
@@ -109,7 +109,7 @@ def processar_malha_municipal(
 def main() -> int:
     """Executa download, processamento e registro da malha municipal de Sao Paulo."""
     logger, _ = configurar_logger(nome="sp_tennis_courts.boundary")
-    caminho_raw = Path("data/raw/sp_municipio_ibge_3550308_raw.geojson")
+    caminho_raw = PASTA_CV / "data/raw/sp_municipio_ibge_3550308_raw.geojson"
 
     logger.info("Baixando malha municipal oficial de Sao Paulo (IBGE 3550308)...")
     baixar_malha_ibge(destino_raw=caminho_raw)

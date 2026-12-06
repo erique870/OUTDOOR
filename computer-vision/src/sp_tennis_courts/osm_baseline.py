@@ -12,7 +12,7 @@ import requests
 from shapely.geometry import LineString, Point, Polygon
 
 from sp_tennis_courts.boundary import atualizar_manifesto, calcular_sha256
-from sp_tennis_courts.config import carregar_definicoes
+from sp_tennis_courts.config import CAMINHO_CONFIG_PADRAO, PASTA_CV, carregar_definicoes
 from sp_tennis_courts.logging_utils import configurar_logger
 
 URLS_OVERPASS = (
@@ -62,7 +62,7 @@ def construir_consulta_overpass(bbox_wgs84: tuple[float, float, float, float]) -
 
 def consultar_overpass(
     consulta: str,
-    destino_raw: Path = Path("data/raw/osm_tennis_sp_raw.json"),
+    destino_raw: Path = PASTA_CV / "data/raw/osm_tennis_sp_raw.json",
     urls: tuple[str, ...] = URLS_OVERPASS,
     timeout_s: int = 150,
     tentativas_por_url: int = 2,
@@ -118,11 +118,11 @@ def _elemento_para_geometria(elemento: dict[str, Any]) -> tuple[Any, str] | tupl
 
 def processar_resposta_overpass(
     caminho_raw: Path,
-    caminho_malha: Path = Path("data/raw/sp_municipio_31983.gpkg"),
-    destino_geojson: Path = Path("data/interim/osm_tennis_sp.geojson"),
-    destino_resumo: Path = Path("outputs/osm_baseline_summary.json"),
-    caminho_config: Path = Path("configs/definitions.yaml"),
-    caminho_manifesto: Path = Path("data/manifest.json"),
+    caminho_malha: Path = PASTA_CV / "data/raw/sp_municipio_31983.gpkg",
+    destino_geojson: Path = PASTA_CV / "data/interim/osm_tennis_sp.geojson",
+    destino_resumo: Path = PASTA_CV / "outputs/osm_baseline_summary.json",
+    caminho_config: Path = CAMINHO_CONFIG_PADRAO,
+    caminho_manifesto: Path = PASTA_CV / "data/manifest.json",
 ) -> dict[str, Any]:
     """Filtra elementos OSM pelo centroide no municipio e gera GeoJSON + resumo."""
     definicoes = carregar_definicoes(caminho_config)
@@ -231,13 +231,13 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     logger, _ = configurar_logger(nome="sp_tennis_courts.osm_baseline")
-    caminho_malha = Path("data/raw/sp_municipio_31983.gpkg")
+    caminho_malha = PASTA_CV / "data/raw/sp_municipio_31983.gpkg"
     if not caminho_malha.exists():
         raise FileNotFoundError(
             "Malha municipal nao encontrada. Execute primeiro: python -m sp_tennis_courts.boundary"
         )
 
-    caminho_raw = Path("data/raw/osm_tennis_sp_raw.json")
+    caminho_raw = PASTA_CV / "data/raw/osm_tennis_sp_raw.json"
     if args.atualizar or not caminho_raw.exists() or caminho_raw.stat().st_size == 0:
         malha_wgs84 = gpd.read_file(caminho_malha).to_crs("EPSG:4326")
         bbox = tuple(float(v) for v in malha_wgs84.total_bounds)

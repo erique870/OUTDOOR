@@ -6,6 +6,7 @@ from pathlib import Path
 import geopandas as gpd
 from shapely.geometry import Polygon
 
+from sp_tennis_courts.config import CAMINHO_CONFIG_PADRAO
 from sp_tennis_courts.osm_baseline import (
     classificar_cobertura_osm,
     processar_resposta_overpass,
@@ -79,7 +80,7 @@ def test_processar_resposta_overpass_filtra_por_centroide(tmp_path: Path) -> Non
         caminho_malha=caminho_malha,
         destino_geojson=destino_geojson,
         destino_resumo=destino_resumo,
-        caminho_config=Path("configs/definitions.yaml"),
+        caminho_config=CAMINHO_CONFIG_PADRAO,
         caminho_manifesto=manifesto,
     )
 

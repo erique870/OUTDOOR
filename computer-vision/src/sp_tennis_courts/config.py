@@ -6,6 +6,9 @@ from typing import Any
 import yaml
 from pyproj import CRS
 
+PASTA_CV = Path("computer-vision")
+CAMINHO_CONFIG_PADRAO = PASTA_CV / "configs/definitions.yaml"
+
 CHAVES_OBRIGATORIAS = (
     "projeto",
     "territorio",
@@ -17,7 +20,7 @@ CHAVES_OBRIGATORIAS = (
 )
 
 
-def carregar_definicoes(caminho: Path | str = Path("configs/definitions.yaml")) -> dict[str, Any]:
+def carregar_definicoes(caminho: Path | str = CAMINHO_CONFIG_PADRAO) -> dict[str, Any]:
     """Carrega e valida o arquivo YAML de definicoes operacionais."""
     caminho_arquivo = Path(caminho)
     if not caminho_arquivo.exists():

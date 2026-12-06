@@ -7,6 +7,7 @@ import geopandas as gpd
 from shapely.geometry import Polygon
 
 from sp_tennis_courts.boundary import calcular_sha256, processar_malha_municipal
+from sp_tennis_courts.config import CAMINHO_CONFIG_PADRAO
 
 
 def test_processar_malha_municipal_reprojeta_e_gera_manifesto(tmp_path: Path) -> None:
@@ -32,7 +33,7 @@ def test_processar_malha_municipal_reprojeta_e_gera_manifesto(tmp_path: Path) ->
     registro = processar_malha_municipal(
         caminho_raw=raw_geojson,
         destino_gpkg=destino_gpkg,
-        caminho_config=Path("configs/definitions.yaml"),
+        caminho_config=CAMINHO_CONFIG_PADRAO,
         caminho_manifesto=manifesto,
     )
 

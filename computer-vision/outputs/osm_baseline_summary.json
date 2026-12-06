@@ -1,0 +1,16 @@
+{
+  "fonte": "OpenStreetMap Overpass API",
+  "data_aquisicao_utc": "2026-12-06T21:15:49Z",
+  "total_elementos_bbox": 835,
+  "total_dentro_sp": 663,
+  "por_status_cobertura": {
+    "cobertura_desconhecida": 653,
+    "descoberta_provavel": 8,
+    "coberta_excluida": 2
+  },
+  "por_tipo_geometria": {
+    "poligono": 656,
+    "ponto": 7
+  },
+  "arquivo_geojson": "computer-vision/data/interim/osm_tennis_sp.geojson"
+}

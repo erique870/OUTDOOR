@@ -3,24 +3,24 @@
 import argparse
 from pathlib import Path
 
-from sp_tennis_courts.config import carregar_definicoes
+from sp_tennis_courts.config import CAMINHO_CONFIG_PADRAO, PASTA_CV, carregar_definicoes
 from sp_tennis_courts.logging_utils import configurar_logger
 
 DIRETORIOS_ESPERADOS = (
-    Path("configs"),
-    Path("data/raw"),
-    Path("data/interim"),
-    Path("data/processed"),
-    Path("outputs"),
-    Path("logs"),
-    Path("report"),
-    Path("checkpoints"),
+    PASTA_CV / "configs",
+    PASTA_CV / "data/raw",
+    PASTA_CV / "data/interim",
+    PASTA_CV / "data/processed",
+    PASTA_CV / "outputs",
+    PASTA_CV / "logs",
+    PASTA_CV / "report",
+    PASTA_CV / "checkpoints",
 )
 
 
 def executar_dry_run(
-    caminho_config: Path | str = Path("configs/definitions.yaml"),
-    diretorio_logs: Path | str = Path("logs"),
+    caminho_config: Path | str = CAMINHO_CONFIG_PADRAO,
+    diretorio_logs: Path | str = PASTA_CV / "logs",
 ) -> Path:
     """Valida configuracoes, estrutura de pastas e registra log inicial."""
     logger, caminho_log = configurar_logger(diretorio_logs=diretorio_logs)
@@ -53,7 +53,7 @@ def construir_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--config",
         type=Path,
-        default=Path("configs/definitions.yaml"),
+        default=CAMINHO_CONFIG_PADRAO,
         help="Caminho para o arquivo YAML de definicoes operacionais.",
     )
     parser.add_argument(

@@ -5,9 +5,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 
+from sp_tennis_courts.config import PASTA_CV
+
+
 def configurar_logger(
     nome: str = "sp_tennis_courts",
-    diretorio_logs: Path | str = Path("logs"),
+    diretorio_logs: Path | str = PASTA_CV / "logs",
 ) -> tuple[logging.Logger, Path]:
     """Configura logger com saida no terminal e em arquivo com timestamp UTC."""
     pasta_logs = Path(diretorio_logs)

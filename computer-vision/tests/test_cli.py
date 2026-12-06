@@ -3,12 +3,13 @@
 from pathlib import Path
 
 from sp_tennis_courts.cli import executar_dry_run, main
+from sp_tennis_courts.config import CAMINHO_CONFIG_PADRAO
 
 
 def test_executar_dry_run_gera_log(tmp_path: Path) -> None:
     """Garante que o modo dry-run valida a configuracao e cria o arquivo de log."""
     caminho_log = executar_dry_run(
-        caminho_config=Path("configs/definitions.yaml"),
+        caminho_config=CAMINHO_CONFIG_PADRAO,
         diretorio_logs=tmp_path,
     )
 

@@ -8,26 +8,36 @@ Projeto desenvolvido por Erique Silva para o desafio técnico **How Many Outdoor
 
 O objetivo do projeto é determinar, de forma reproduzível e auditável, a quantidade de quadras de tênis ao ar livre (sem cobertura) no município de São Paulo, separando quadras confirmadas, casos incertos e omissões medidas por auditoria em blocos independentes.
 
-As definições operacionais (território, regra de divisa por centroide, unidade de contagem, classes válidas, exclusões explícitas e CRS métrico `EPSG:31983`) estão centralizadas em [`configs/definitions.yaml`](configs/definitions.yaml).
+As definições operacionais (território, regra de divisa por centroide, unidade de contagem, classes válidas, exclusões explícitas e CRS métrico `EPSG:31983`) estão centralizadas em [`computer-vision/configs/definitions.yaml`](computer-vision/configs/definitions.yaml).
 
 ## Architecture
 
 ```text
-├── configs/
-│   └── definitions.yaml          # Definições operacionais, CRS e parâmetros da grade
-├── data/
-│   ├── raw/                      # Malha oficial, extratos OSM e imagens brutas (não versionado)
-│   ├── interim/                  # Grade municipal e candidatos intermediários
-│   └── processed/                # Recortes validados e conjuntos de referência/auditoria
-├── src/sp_tennis_courts/
-│   ├── config.py                 # Carregamento e validação de configurações e CRS
-│   ├── logging_utils.py          # Logging estruturado (console + logs/*.log)
-│   └── cli.py                    # Ponto de entrada único do pipeline
-├── outputs/                      # Inventário final (GeoJSON), revisões e métricas
-├── logs/                         # Rastros de execução com timestamp UTC
-├── checkpoints/                  # Pesos/checkpoints de modelos quando aplicável
-├── report/                       # Figuras, evidências visuais e relatório técnico
-└── tests/                        # Testes automatizados (configuração, invariantes e CLI)
+├── computer-vision/
+│   ├── sao-paulo-tennis-courts.md  # Enunciado oficial do desafio
+│   ├── configs/
+│   │   └── definitions.yaml        # Definições operacionais, CRS e parâmetros da grade
+│   ├── data/
+│   │   ├── manifest.json           # Origem, datas e hashes SHA-256 dos insumos
+│   │   ├── raw/                    # Malha oficial, extratos OSM e imagens brutas
+│   │   ├── interim/                # Grade municipal e candidatos intermediários
+│   │   └── processed/              # Recortes validados e splits de auditoria
+│   ├── src/sp_tennis_courts/
+│   │   ├── config.py               # Carregamento e validação de configurações e CRS
+│   │   ├── logging_utils.py        # Logging estruturado (console + logs/*.log)
+│   │   ├── boundary.py             # Malha municipal oficial (IBGE) e manifesto
+│   │   ├── osm_baseline.py         # Linha de base cadastral no OpenStreetMap
+│   │   ├── imagery.py              # Cliente WMS do GeoSampa e piloto de imagens
+│   │   ├── grid.py                 # Grade municipal (núcleo 500 m + sobreposição 50 m)
+│   │   ├── splits.py               # Splits estratificados (dev vs. auditoria)
+│   │   └── cli.py                  # Ponto de entrada único do pipeline
+│   ├── outputs/                    # Inventário final, resumos e métricas
+│   ├── logs/                       # Rastros de execução com timestamp UTC
+│   ├── checkpoints/                # Pesos/checkpoints de modelos quando aplicável
+│   ├── report/                     # Figuras, evidências visuais e relatório técnico
+│   └── tests/                      # Testes automatizados (configuração, invariantes e CLI)
+├── pyproject.toml                  # Dependências e configuração do pacote
+└── uv.lock                         # Versões travadas para reprodutibilidade
 ```
 
 ## How to Run
@@ -44,6 +54,15 @@ uv sync --frozen
 ### Execução dos testes
 ```bash
 uv run --frozen pytest -v
+```
+
+### Etapas de aquisição, grade e splits
+```bash
+uv run --frozen python -m sp_tennis_courts.boundary
+uv run --frozen python -m sp_tennis_courts.osm_baseline
+uv run --frozen python -m sp_tennis_courts.imagery --piloto
+uv run --frozen python -m sp_tennis_courts.grid
+uv run --frozen python -m sp_tennis_courts.splits
 ```
 
 ## Demo Guide

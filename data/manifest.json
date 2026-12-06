@@ -9,5 +9,23 @@
     "sha256_raw": "f1bdf75deb96e3f7a990387b2e74cde752ddb8e87eebe448de006e36926bb718",
     "arquivo_raw": "data/raw/sp_municipio_ibge_3550308_raw.geojson",
     "arquivo_processado": "data/raw/sp_municipio_31983.gpkg"
+  },
+  "osm_baseline": {
+    "fonte": "OpenStreetMap Overpass API",
+    "data_aquisicao_utc": "2026-12-06T21:12:08Z",
+    "total_elementos_bbox": 835,
+    "total_dentro_sp": 663,
+    "por_status_cobertura": {
+      "cobertura_desconhecida": 653,
+      "descoberta_provavel": 8,
+      "coberta_excluida": 2
+    },
+    "por_tipo_geometria": {
+      "poligono": 656,
+      "ponto": 7
+    },
+    "arquivo_geojson": "data/interim/osm_tennis_sp.geojson",
+    "sha256_raw": "8107baf2b226a38e7a9b6bc30f71cef8217f2e187b7a5a833e4dbc7d8025ebb4",
+    "arquivo_raw": "data/raw/osm_tennis_sp_raw.json"
   }
 }

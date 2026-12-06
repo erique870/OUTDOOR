@@ -1,0 +1,18 @@
+{
+  "data_execucao_utc": "2026-12-06T21:39:13Z",
+  "escopo": "cobertura",
+  "deteccoes_visuais_brutas": 4,
+  "deteccoes_visuais_unicas": 4,
+  "candidatos_osm_considerados": 1,
+  "total_inventario": 5,
+  "por_classe_final": {
+    "confirmada": 3,
+    "incerta": 2
+  },
+  "por_origem": {
+    "apenas_visual": 4,
+    "apenas_osm": 1
+  },
+  "arquivo_courts": "computer-vision/outputs/courts.geojson",
+  "arquivo_reviews": "computer-vision/outputs/reviews.csv"
+}

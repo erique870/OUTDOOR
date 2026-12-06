@@ -1,0 +1,6 @@
+court_id,origem,classe_inicial,classe_revisada,motivo_revisao,tile_id,osm_id,confianca
+SP_Q_0001,apenas_osm,incerta,,,,way/256600158,nan
+SP_Q_0002,apenas_visual,incerta,,,SP_007_091,,0.6
+SP_Q_0003,apenas_visual,confirmada,,,SP_007_091,,0.71
+SP_Q_0004,apenas_visual,confirmada,,,SP_007_091,,0.82
+SP_Q_0005,apenas_visual,confirmada,,,SP_007_091,,0.755

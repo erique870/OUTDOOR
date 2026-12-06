@@ -1,0 +1,12 @@
+{
+  "data_geracao_utc": "2026-12-06T21:22:37Z",
+  "crs_trabalho": "EPSG:31983",
+  "nucleo_m": 500.0,
+  "sobreposicao_m": 50.0,
+  "janela_lado_m": 600.0,
+  "total_blocos": 6479,
+  "blocos_com_osm": 274,
+  "blocos_sem_osm": 6205,
+  "area_coberta_nucleos_km2": 1521.1739,
+  "arquivo_grade": "computer-vision/data/interim/sp_grid.gpkg"
+}

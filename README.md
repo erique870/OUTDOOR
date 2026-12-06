@@ -30,7 +30,11 @@ As definições operacionais (território, regra de divisa por centroide, unidad
 │   │   ├── imagery.py              # Cliente WMS do GeoSampa e piloto de imagens
 │   │   ├── grid.py                 # Grade municipal (núcleo 500 m + sobreposição 50 m)
 │   │   ├── splits.py               # Splits estratificados (dev vs. auditoria)
-│   │   └── cli.py                  # Ponto de entrada único do pipeline
+│   │   ├── batch_fetch.py          # Download em lotes com retomada e cobertura
+│   │   ├── detector.py             # Detector geométrico-visual e georreferenciamento
+│   │   ├── reconcile.py            # Conciliação OSM + visual e deduplicação
+│   │   ├── audit.py                # Auditoria 1-a-1, métricas e evidências visuais
+│   │   └── cli.py                  # Ponto de entrada único do pipeline (--dry-run / --demo)
 │   ├── outputs/                    # Inventário final, resumos e métricas
 │   ├── logs/                       # Rastros de execução com timestamp UTC
 │   ├── checkpoints/                # Pesos/checkpoints de modelos quando aplicável
@@ -67,10 +71,16 @@ uv run --frozen python -m sp_tennis_courts.splits
 
 ## Demo Guide
 
-Para validar o ambiente, as definições congeladas, a estrutura de diretórios e a geração de logs sem baixar dados externos:
+Para executar a demonstração completa ponta a ponta (grade, splits, lote em cache, detecção, conciliação, evidências visuais e auditoria):
+
+```bash
+uv run --frozen python -m sp_tennis_courts.cli --demo
+```
+
+Para apenas validar ambiente, definições congeladas e estrutura sem rodar o pipeline:
 
 ```bash
 uv run --frozen python -m sp_tennis_courts.cli --dry-run
 ```
 
-A execução grava um arquivo de log detalhado em `logs/execucao_<timestamp>.log` e exibe o resumo das configurações carregadas no terminal.
+Ambas as execuções gravam logs estruturados em `computer-vision/logs/execucao_<timestamp>.log`. O relatório técnico consolidado está em [`computer-vision/report/relatorio_tecnico.md`](computer-vision/report/relatorio_tecnico.md).

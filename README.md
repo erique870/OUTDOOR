@@ -1,50 +1,57 @@
-# Projeto CloudWalk
+# Quadras de Tênis Descobertas em São Paulo — CloudWalk × IMPA Tech
 
-Este projeto reúne materiais de apoio à candidatura de Erique Silva a duas vagas de estágio da CloudWalk em parceria com o IMPA Tech, com início previsto para janeiro de 2027. Seu propósito é centralizar as descrições das vagas, o currículo e os desafios técnicos recebidos, além de servir como base para análise, preparação e desenvolvimento dos desafios.
+Projeto desenvolvido por Erique Silva para o desafio técnico **How Many Outdoor Tennis Courts in São Paulo?** da vaga *Computer Vision Internship with Satellite Imagery* (CloudWalk × IMPA Tech).
 
-## Vagas
+> Enunciado oficial: [computer-vision/sao-paulo-tennis-courts.md](computer-vision/sao-paulo-tennis-courts.md)
 
-### Computer Vision Internship with Satellite Imagery
+## Overview
 
-A vaga integra visão computacional, sensoriamento remoto, estatística e finanças. O trabalho envolve detectar construções e atividade comercial em imagens de satélite, acompanhar mudanças urbanas e avaliar se atributos geoespaciais podem contribuir para modelos de crédito. Também inclui processamento de imagens ópticas e multiespectrais, como correção, reprojeção, mosaicos e índices espectrais.
+O objetivo do projeto é determinar, de forma reproduzível e auditável, a quantidade de quadras de tênis ao ar livre (sem cobertura) no município de São Paulo, separando quadras confirmadas, casos incertos e omissões medidas por auditoria em blocos independentes.
 
-### Internship in HPC, MLOps and AI Research
+As definições operacionais (território, regra de divisa por centroide, unidade de contagem, classes válidas, exclusões explícitas e CRS métrico `EPSG:31983`) estão centralizadas em [`configs/definitions.yaml`](configs/definitions.yaml).
 
-A vaga combina pesquisa aplicada, desenvolvimento de ferramentas e experimentação em três frentes:
+## Architecture
 
-- **Explicabilidade:** avaliar métodos como SHAP, LIME e Integrated Gradients para modelos financeiros, considerando fidelidade, estabilidade e custo computacional.
-- **Monitoramento:** detectar ou antecipar degradação de modelos em produção, mudanças de distribuição e concept drift, comparando métodos ao longo do tempo.
-- **Computação de alto desempenho:** medir e melhorar o desempenho de treinamento, inferência e experimentos por meio de vetorização, multiprocessing, GPU e execução distribuída.
+```text
+├── configs/
+│   └── definitions.yaml          # Definições operacionais, CRS e parâmetros da grade
+├── data/
+│   ├── raw/                      # Malha oficial, extratos OSM e imagens brutas (não versionado)
+│   ├── interim/                  # Grade municipal e candidatos intermediários
+│   └── processed/                # Recortes validados e conjuntos de referência/auditoria
+├── src/sp_tennis_courts/
+│   ├── config.py                 # Carregamento e validação de configurações e CRS
+│   ├── logging_utils.py          # Logging estruturado (console + logs/*.log)
+│   └── cli.py                    # Ponto de entrada único do pipeline
+├── outputs/                      # Inventário final (GeoJSON), revisões e métricas
+├── logs/                         # Rastros de execução com timestamp UTC
+├── checkpoints/                  # Pesos/checkpoints de modelos quando aplicável
+├── report/                       # Figuras, evidências visuais e relatório técnico
+└── tests/                        # Testes automatizados (configuração, invariantes e CLI)
+```
 
-## Desafios técnicos
+## How to Run
 
-Os três desafios de HPC/MLOps usam dados sintéticos e podem ser executados em um computador com CPU. O desafio de visão computacional tem um enunciado próprio. Os arquivos aqui reunidos são material de preparação: ainda não contêm uma solução implementada nem resultados experimentais.
+### Pré-requisitos
+- Python `3.12`
+- [`uv`](https://docs.astral.sh/uv/)
 
-### Visão computacional
+### Instalação
+```bash
+uv sync --frozen
+```
 
-O desafio pede determinar a quantidade exata de quadras de tênis descobertas na cidade de São Paulo. A solução deve ser reproduzível e documentar código, configurações, evidências experimentais, metodologia, hipóteses e limitações para que as decisões possam ser defendidas em uma entrevista.
+### Execução dos testes
+```bash
+uv run --frozen pytest -v
+```
 
-### HPC, MLOps e pesquisa em IA
+## Demo Guide
 
-É necessário escolher **exatamente um** dos três desafios:
+Para validar o ambiente, as definições congeladas, a estrutura de diretórios e a geração de logs sem baixar dados externos:
 
-1. **Explicabilidade de risco de crédito:** explicar previsões de um classificador CatBoost pré-treinado e avaliar fidelidade, estabilidade e tempo de execução.
-2. **Monitoramento com resultados atrasados:** criar monitores para um modelo fixo cujos rótulos chegam 14 dias depois, simulando o que seria conhecido em cada instante e distinguindo mudança de perfil de perda de qualidade.
-3. **Inferência em CPU e paralelização:** implementar inferência vetorizada e paralela com dois processos, verificar a precisão numérica e comparar latência, vazão e speedup em diferentes volumes de dados.
+```bash
+uv run --frozen python -m sp_tennis_courts.cli --dry-run
+```
 
-A orientação do desafio é priorizar o escopo essencial, manter os experimentos reproduzíveis e apresentar resultados medidos, limitações e escolhas metodológicas. O material geral estima de 4 a 6 horas por desafio, sem contar a configuração do ambiente; os pacotes individuais contêm requisitos e critérios mais específicos.
-
-## Organização dos arquivos
-
-A pasta `project_sources/` contém os materiais recebidos:
-
-- `01-CV.pdf`: currículo.
-- `02-Computer-Vision-Internship.txt`: descrição da vaga de visão computacional.
-- `03-Internship-in-HPC-MLOps.txt`: descrição da vaga de HPC, MLOps e pesquisa em IA.
-- `04-desafio-03-hpc.zip`, `05-desafio-02-monitoramento.zip` e `06-desafio-01-explicabilidade.zip`: pacotes de apoio dos três desafios de HPC/MLOps.
-- `07-internship-hpc-mlops-ai-research-challenge.md`: visão geral e instruções comuns dos desafios de HPC/MLOps.
-- `08-sao-paulo-tennis-courts.md`: enunciado do desafio de quadras de tênis.
-
-## Preparação e entrega
-
-As submissões devem incluir código e configurações, documentação técnica e evidências experimentais suficientes para reproduzir os resultados. Em uma eventual entrevista, é esperado explicar e defender metodologia, pressupostos, limitações, resultados e melhorias possíveis. Consulte os enunciados completos e as diretrizes globais indicadas neles antes de iniciar ou enviar qualquer desafio.
+A execução grava um arquivo de log detalhado em `logs/execucao_<timestamp>.log` e exibe o resumo das configurações carregadas no terminal.

@@ -1,3 +1,10 @@
+# Agents
+
+Antigravity/
+DECISOES.md
+AGY.md
+
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
@@ -221,3 +228,15 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Dados pesados, checkpoints e logs de execucao do projeto
+data/raw/*
+!data/raw/.gitkeep
+data/interim/*
+!data/interim/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+checkpoints/*
+!checkpoints/.gitkeep
+logs/*
+!logs/.gitkeep

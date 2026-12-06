@@ -1,0 +1,49 @@
+# Definicoes operacionais congeladas para a contagem de quadras de tenis em Sao Paulo
+
+projeto:
+  nome: "Contagem de quadras de tenis descobertas em Sao Paulo"
+  crs_trabalho: "EPSG:31983"   # SIRGAS 2000 / UTM zona 23S (metrico, ideal para areas e distancias em SP)
+  crs_saida: "EPSG:4326"       # WGS 84 (padrao GeoJSON)
+
+territorio:
+  municipio: "Sao Paulo"
+  uf: "SP"
+  codigo_ibge: "3550308"
+  regra_divisa: "centroide_no_municipio"  # Quadra na divisa e atribuida ao municipio que contem seu centroide
+
+periodo:
+  campanha_oficial: "a_definir_no_piloto"
+  fontes_candidatas:
+    - nome: "GeoSampa / IGC-SP ortofoto RGB 2023/2024"
+      resolucao_m_px: 0.25
+      tipo_sensor: "aereo"
+    - nome: "GeoSampa ortofotos 2020"
+      resolucao_m_px: 0.10
+      tipo_sensor: "aereo"
+
+unidade_de_contagem:
+  definicao: "Superficie fisica de jogo com marcacao caracteristica de tenis visivel e descoberta"
+  regras:
+    - "Contar separadamente cada quadra de um clube, inclusive quadras contiguas"
+    - "Linhas de simples e de duplas da mesma quadra representam uma unica unidade"
+    - "Incluir instalacoes publicas e privadas, incluindo quadras em laje a ceu aberto"
+
+classes:
+  validas:
+    - "confirmada"   # Marcacao de tenis visivel e area de jogo descoberta
+    - "incerta"      # Imagem insuficiente, sombra forte, oclusao parcial ou resolucao inconclusiva
+    - "excluida"     # Negativo confirmado ou outra modalidade
+  exclusoes_explicitas:
+    - "quadra_coberta_mesmo_com_laterais_abertas"
+    - "padel"
+    - "beach_tennis"
+    - "futsal"
+    - "piscina"
+
+grade:
+  nucleo_m: 500        # Tamanho do nucleo unico de contabilizacao por bloco (metros)
+  sobreposicao_m: 50   # Margem de sobreposicao para evitar corte de quadras na borda (metros)
+
+deduplicacao:
+  iou_minimo_mesma_quadra: 0.30
+  distancia_maxima_centroide_m: 6.0  # Quadras contiguas tem centros ~12-18 m; manter limiar conservador

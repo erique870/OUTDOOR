@@ -1,0 +1,10 @@
+{
+  "data_execucao_utc": "2026-12-06T21:37:19Z",
+  "blocos_processados": 3,
+  "total_deteccoes_brutas": 4,
+  "por_tipo_piso": {
+    "saibro": 3,
+    "quadra_rapida": 1
+  },
+  "arquivo_deteccoes": "computer-vision/data/interim/deteccoes_brutas.gpkg"
+}

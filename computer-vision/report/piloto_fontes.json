@@ -1,0 +1,85 @@
+{
+  "data_execucao_utc": "2026-12-06T21:17:56Z",
+  "fonte": "GeoSampa WMS Raster",
+  "endpoint_wms": "http://raster.geosampa.prefeitura.sp.gov.br/geoserver/wms",
+  "camada": "geoportal:ORTO_RGB_2020",
+  "tipo_sensor": "aereo (ortofoto 2020, 0.10m urbana / 0.20m rural)",
+  "crs": "EPSG:31983",
+  "parametros_piloto": {
+    "tamanho_lado_m": 250.0,
+    "resolucao_m_px": 0.25
+  },
+  "amostras": [
+    {
+      "id": "clube_pinheiros",
+      "descricao": "Clube com quadras contiguas (Pinheiros)",
+      "centro_wgs84": [
+        -46.6889,
+        -23.5724
+      ],
+      "bbox_31983": [
+        327515.26,
+        7391972.33,
+        327765.26,
+        7392222.33
+      ],
+      "dimensoes_px": [
+        1000,
+        1000
+      ],
+      "latencia_s": 0.807,
+      "tamanho_mb": 1.9497,
+      "imagem_valida": true,
+      "arquivo": "computer-vision/data/interim/piloto/clube_pinheiros.png"
+    },
+    {
+      "id": "bairro_residencial",
+      "descricao": "Bairro residencial arborizado (Alto de Pinheiros)",
+      "centro_wgs84": [
+        -46.705,
+        -23.553
+      ],
+      "bbox_31983": [
+        325846.29,
+        7394101.24,
+        326096.29,
+        7394351.24
+      ],
+      "dimensoes_px": [
+        1000,
+        1000
+      ],
+      "latencia_s": 0.56,
+      "tamanho_mb": 2.0564,
+      "imagem_valida": true,
+      "arquivo": "computer-vision/data/interim/piloto/bairro_residencial.png"
+    },
+    {
+      "id": "baixa_densidade",
+      "descricao": "Area de baixa densidade / sul (Parelheiros)",
+      "centro_wgs84": [
+        -46.727,
+        -23.825
+      ],
+      "bbox_31983": [
+        323965.19,
+        7363952.05,
+        324215.19,
+        7364202.05
+      ],
+      "dimensoes_px": [
+        1000,
+        1000
+      ],
+      "latencia_s": 0.598,
+      "tamanho_mb": 1.9086,
+      "imagem_valida": true,
+      "arquivo": "computer-vision/data/interim/piloto/baixa_densidade.png"
+    }
+  ],
+  "resumo_medido": {
+    "todas_validas": true,
+    "media_tamanho_mb": 1.9716,
+    "media_latencia_s": 0.655
+  }
+}

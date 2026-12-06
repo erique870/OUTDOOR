@@ -27,6 +27,9 @@ As definições operacionais (território, regra de divisa por centroide, unidad
 │   │   ├── logging_utils.py        # Logging estruturado (console + logs/*.log)
 │   │   ├── boundary.py             # Malha municipal oficial (IBGE) e manifesto
 │   │   ├── osm_baseline.py         # Linha de base cadastral no OpenStreetMap
+│   │   ├── imagery.py              # Cliente WMS do GeoSampa e piloto de imagens
+│   │   ├── grid.py                 # Grade municipal (núcleo 500 m + sobreposição 50 m)
+│   │   ├── splits.py               # Splits estratificados (dev vs. auditoria)
 │   │   └── cli.py                  # Ponto de entrada único do pipeline
 │   ├── outputs/                    # Inventário final, resumos e métricas
 │   ├── logs/                       # Rastros de execução com timestamp UTC
@@ -51,6 +54,15 @@ uv sync --frozen
 ### Execução dos testes
 ```bash
 uv run --frozen pytest -v
+```
+
+### Etapas de aquisição, grade e splits
+```bash
+uv run --frozen python -m sp_tennis_courts.boundary
+uv run --frozen python -m sp_tennis_courts.osm_baseline
+uv run --frozen python -m sp_tennis_courts.imagery --piloto
+uv run --frozen python -m sp_tennis_courts.grid
+uv run --frozen python -m sp_tennis_courts.splits
 ```
 
 ## Demo Guide

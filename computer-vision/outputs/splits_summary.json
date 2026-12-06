@@ -1,0 +1,17 @@
+{
+  "data_geracao_utc": "2026-12-06T21:24:23Z",
+  "semente": 42,
+  "universo_blocos": {
+    "total": 6479,
+    "com_osm": 274,
+    "sem_osm": 6205
+  },
+  "amostra": {
+    "dev_com_osm": 15,
+    "dev_sem_osm": 15,
+    "auditoria_com_osm": 15,
+    "auditoria_sem_osm": 15
+  },
+  "vazamento_espacial_vizinhos": 0,
+  "arquivo_splits": "computer-vision/data/processed/splits.gpkg"
+}

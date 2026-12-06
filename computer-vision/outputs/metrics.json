@@ -1,0 +1,10 @@
+{
+  "data_execucao_utc": "2026-12-06T21:41:36Z",
+  "status": "aguardando_referencia_anotada",
+  "observacao": "Arquivo referencia_auditoria.gpkg nao encontrado; geradas apenas evidencias visuais dos blocos processados.",
+  "evidencias_geradas": [
+    "computer-vision/report/evidencias/evidencia_SP_007_091.png",
+    "computer-vision/report/evidencias/evidencia_SP_010_124.png",
+    "computer-vision/report/evidencias/evidencia_SP_017_053.png"
+  ]
+}

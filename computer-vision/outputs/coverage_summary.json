@@ -1,0 +1,12 @@
+{
+  "data_execucao_utc": "2026-12-06T21:27:07Z",
+  "resolucao_m_px": 0.25,
+  "total_blocos_alvo": 3,
+  "por_status": {
+    "em_cache": 3
+  },
+  "blocos_validos": 3,
+  "area_processada_km2": 0.75,
+  "fracao_municipio_sp": 0.000493,
+  "arquivo_coverage": "computer-vision/outputs/coverage.gpkg"
+}

@@ -3,12 +3,20 @@
 import argparse
 from pathlib import Path
 
+import geopandas as gpd
+
 from sp_tennis_courts.audit import executar_auditoria
 from sp_tennis_courts.batch_fetch import baixar_lote_blocos, selecionar_blocos_alvo
+from sp_tennis_courts.boundary import baixar_malha_ibge, processar_malha_municipal
 from sp_tennis_courts.config import CAMINHO_CONFIG_PADRAO, PASTA_CV, carregar_definicoes
 from sp_tennis_courts.detector import rodar_detector_em_lote
 from sp_tennis_courts.grid import gerar_grade_municipal
 from sp_tennis_courts.logging_utils import configurar_logger
+from sp_tennis_courts.osm_baseline import (
+    construir_consulta_overpass,
+    consultar_overpass,
+    processar_resposta_overpass,
+)
 from sp_tennis_courts.reconcile import executar_reconciliacao
 from sp_tennis_courts.splits import gerar_splits_geograficos
 
@@ -53,28 +61,102 @@ def executar_dry_run(
 def executar_demo(
     caminho_config: Path | str = CAMINHO_CONFIG_PADRAO,
     limite_blocos: int = 3,
+    diretorio_demo: Path = PASTA_CV / "outputs/demo",
+    diretorio_evidencias_demo: Path = PASTA_CV / "report/evidencias_demo",
 ) -> Path:
-    """Executa o fluxo ponta a ponta em modo demonstracao usando cache local."""
+    """Executa o fluxo ponta a ponta em diretorio isolado, inclusive em clone limpo."""
     logger, caminho_log = configurar_logger(nome="sp_tennis_courts.demo")
-    logger.info("Iniciando demonstracao ponta a ponta (limite=%d blocos)...", limite_blocos)
+    logger.info("Iniciando demonstracao ponta a ponta isolada (limite=%d blocos)...", limite_blocos)
 
     carregar_definicoes(caminho_config)
+    diretorio_demo.mkdir(parents=True, exist_ok=True)
+    caminho_malha = PASTA_CV / "data/raw/sp_municipio_31983.gpkg"
+    if not caminho_malha.exists():
+        logger.info("Malha municipal ausente; baixando do IBGE...")
+        raw_malha = baixar_malha_ibge()
+        processar_malha_municipal(
+            caminho_raw=raw_malha,
+            destino_gpkg=caminho_malha,
+            caminho_config=Path(caminho_config),
+            caminho_manifesto=diretorio_demo / "manifest_demo.json",
+        )
+
+    caminho_osm = PASTA_CV / "data/interim/osm_tennis_sp.geojson"
+    if not caminho_osm.exists():
+        logger.info("Base OSM ausente; consultando Overpass API...")
+        malha_wgs84 = gpd.read_file(caminho_malha).to_crs("EPSG:4326")
+        bbox = tuple(float(v) for v in malha_wgs84.total_bounds)
+        raw_osm = consultar_overpass(construir_consulta_overpass(bbox))
+        processar_resposta_overpass(
+            caminho_raw=raw_osm,
+            caminho_malha=caminho_malha,
+            destino_geojson=caminho_osm,
+            destino_resumo=diretorio_demo / "osm_baseline_summary.json",
+            caminho_config=Path(caminho_config),
+            caminho_manifesto=diretorio_demo / "manifest_demo.json",
+        )
+
     caminho_grade = PASTA_CV / "data/interim/sp_grid.gpkg"
     if not caminho_grade.exists():
-        gerar_grade_municipal(caminho_config=Path(caminho_config))
+        gerar_grade_municipal(
+            caminho_malha=caminho_malha,
+            caminho_osm=caminho_osm,
+            destino_gpkg=caminho_grade,
+            destino_resumo=diretorio_demo / "grid_summary.json",
+            caminho_config=Path(caminho_config),
+        )
 
     caminho_splits = PASTA_CV / "data/processed/splits.gpkg"
     if not caminho_splits.exists():
-        gerar_splits_geograficos(caminho_grade=caminho_grade)
+        gerar_splits_geograficos(
+            caminho_grade=caminho_grade,
+            destino_gpkg=caminho_splits,
+            destino_resumo=diretorio_demo / "splits_summary.json",
+        )
+    caminho_cov_demo = diretorio_demo / "coverage.gpkg"
+    caminho_det_demo = PASTA_CV / "data/interim/deteccoes_demo.gpkg"
+    caminho_courts_demo = diretorio_demo / "courts.geojson"
+    caminho_reviews_demo = diretorio_demo / "reviews.csv"
 
-    blocos = selecionar_blocos_alvo(escopo="dev", limite=limite_blocos)
-    res_cov = baixar_lote_blocos(gdf_blocos=blocos)
-    res_det = rodar_detector_em_lote()
-    res_inv = executar_reconciliacao(escopo="cobertura")
-    res_aud = executar_auditoria()
+    blocos = selecionar_blocos_alvo(
+        escopo="dev",
+        caminho_splits=caminho_splits,
+        caminho_grade=caminho_grade,
+        limite=limite_blocos,
+    )
+    res_cov = baixar_lote_blocos(
+        gdf_blocos=blocos,
+        destino_coverage_gpkg=caminho_cov_demo,
+        destino_resumo=diretorio_demo / "coverage_summary.json",
+    )
+    res_det = rodar_detector_em_lote(
+        caminho_coverage=caminho_cov_demo,
+        destino_gpkg=caminho_det_demo,
+        destino_resumo=diretorio_demo / "detector_summary.json",
+    )
+    res_inv = executar_reconciliacao(
+        caminho_deteccoes=caminho_det_demo,
+        caminho_osm=caminho_osm,
+        caminho_coverage=caminho_cov_demo,
+        destino_courts_geojson=caminho_courts_demo,
+        destino_reviews=caminho_reviews_demo,
+        destino_resumo=diretorio_demo / "inventory_summary.json",
+        caminho_config=Path(caminho_config),
+        escopo="cobertura",
+    )
+    res_aud = executar_auditoria(
+        caminho_coverage=caminho_cov_demo,
+        caminho_courts=caminho_courts_demo,
+        caminho_deteccoes=caminho_det_demo,
+        caminho_osm=caminho_osm,
+        destino_metrics=diretorio_demo / "metrics.json",
+        diretorio_evidencias=diretorio_evidencias_demo,
+        caminho_config=Path(caminho_config),
+    )
 
     logger.info(
-        "Demo concluida: blocos_validos=%d, deteccoes_brutas=%d, inventario=%d, evidencias=%d",
+        "Demo concluida em %s: blocos_validos=%d, deteccoes_brutas=%d, inventario=%d, evidencias=%d",
+        diretorio_demo,
         res_cov["blocos_validos"],
         res_det["total_deteccoes_brutas"],
         res_inv["total_inventario"],

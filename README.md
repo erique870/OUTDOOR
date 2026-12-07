@@ -12,6 +12,21 @@ As definições operacionais (território, regra de divisa por centroide, unidad
 
 ## Architecture
 
+```mermaid
+flowchart LR
+    IBGE["IBGE Malhas v3"] --> Grade["Grade 500m + 50m (grid.py)"]
+    OSM["OSM Overpass"] --> Grade
+    Grade --> Splits["Splits dev vs auditoria (splits.py)"]
+    GeoSampa["GeoSampa WMS ORTO_RGB_2020"] --> Lote["Download em lotes (batch_fetch.py)"]
+    Splits --> Lote
+    Lote --> Detector["Detector geometrico-visual (detector.py)"]
+    Detector --> Conciliacao["Conciliacao + IDs estaveis (reconcile.py)"]
+    OSM --> Conciliacao
+    Conciliacao --> Auditoria["Auditoria 1-a-1 + Evidencias (audit.py)"]
+```
+
+> **Nota sobre `checkpoints/`:** o detector atual é **geométrico-visual determinístico** (sem pesos neurais treinados), motivo pelo qual `computer-vision/checkpoints/` permanece apenas com `.gitkeep`. O mesmo contrato (`pixel -> EPSG:31983`) suporta a substituição futura por um detector supervisionado.
+
 ```text
 ├── computer-vision/
 │   ├── sao-paulo-tennis-courts.md  # Enunciado oficial do desafio
@@ -60,18 +75,22 @@ uv sync --frozen
 uv run --frozen pytest -v
 ```
 
-### Etapas de aquisição, grade e splits
+### Pipeline completo (aquisição, grade, detecção, conciliação e auditoria)
 ```bash
 uv run --frozen python -m sp_tennis_courts.boundary
 uv run --frozen python -m sp_tennis_courts.osm_baseline
 uv run --frozen python -m sp_tennis_courts.imagery --piloto
 uv run --frozen python -m sp_tennis_courts.grid
 uv run --frozen python -m sp_tennis_courts.splits
+uv run --frozen python -m sp_tennis_courts.batch_fetch --split splits
+uv run --frozen python -m sp_tennis_courts.detector
+uv run --frozen python -m sp_tennis_courts.reconcile
+uv run --frozen python -m sp_tennis_courts.audit
 ```
 
 ## Demo Guide
 
-Para executar a demonstração completa ponta a ponta (grade, splits, lote em cache, detecção, conciliação, evidências visuais e auditoria):
+Para executar a demonstração completa ponta a ponta em diretório isolado (`computer-vision/outputs/demo/`, sem sobrescrever os resultados oficiais dos 60 blocos):
 
 ```bash
 uv run --frozen python -m sp_tennis_courts.cli --demo
@@ -83,4 +102,4 @@ Para apenas validar ambiente, definições congeladas e estrutura sem rodar o pi
 uv run --frozen python -m sp_tennis_courts.cli --dry-run
 ```
 
-Ambas as execuções gravam logs estruturados em `computer-vision/logs/execucao_<timestamp>.log`. O relatório técnico consolidado está em [`computer-vision/report/relatorio_tecnico.md`](computer-vision/report/relatorio_tecnico.md).
+Ambas as execuções gravam logs estruturados em `computer-vision/logs/execucao_<timestamp>.log`. Um rastro completo da execução nos 60 blocos está versionado em [`computer-vision/report/logs/execucao_60_blocos.log`](computer-vision/report/logs/execucao_60_blocos.log), e o relatório técnico consolidado está em [`computer-vision/report/relatorio_tecnico.md`](computer-vision/report/relatorio_tecnico.md).

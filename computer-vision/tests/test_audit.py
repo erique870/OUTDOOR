@@ -6,7 +6,13 @@ import geopandas as gpd
 from PIL import Image
 from shapely.geometry import box
 
-from sp_tennis_courts.audit import avaliar_deteccoes, gerar_evidencia_bloco
+from sp_tennis_courts.audit import (
+    avaliar_deteccoes,
+    executar_auditoria,
+    gerar_evidencia_bloco,
+    preparar_blocos_para_anotacao,
+)
+from sp_tennis_courts.config import CAMINHO_CONFIG_PADRAO
 
 
 def test_avaliar_deteccoes_cancelamento_erro_por_bloco() -> None:
@@ -61,3 +67,66 @@ def test_gerar_evidencia_bloco_salva_png(tmp_path: Path) -> None:
     )
     assert destino.exists()
     assert destino.stat().st_size > 0
+
+
+def test_executar_auditoria_protege_anotacao_cega_sem_referencia(tmp_path: Path) -> None:
+    """Garante que blocos de auditoria nao recebem evidencias desenhadas antes da anotacao cega."""
+    tile_dev = tmp_path / "dev.png"
+    tile_aud = tmp_path / "aud.png"
+    Image.new("RGB", (200, 200), (100, 120, 100)).save(tile_dev, format="PNG")
+    Image.new("RGB", (200, 200), (100, 120, 100)).save(tile_aud, format="PNG")
+
+    cov = gpd.GeoDataFrame(
+        [
+            {
+                "tile_id": "SP_DEV_1",
+                "split": "dev",
+                "estrato": "com_osm",
+                "status_cobertura": "baixado",
+                "arquivo_tile": str(tile_dev),
+                "janela_minx": 325000.0,
+                "janela_miny": 7390000.0,
+                "janela_maxx": 325600.0,
+                "janela_maxy": 7390600.0,
+                "geometry": box(325050.0, 7390050.0, 325550.0, 7390550.0),
+            },
+            {
+                "tile_id": "SP_AUD_1",
+                "split": "auditoria",
+                "estrato": "sem_osm",
+                "status_cobertura": "baixado",
+                "arquivo_tile": str(tile_aud),
+                "janela_minx": 326000.0,
+                "janela_miny": 7390000.0,
+                "janela_maxx": 326600.0,
+                "janela_maxy": 7390600.0,
+                "geometry": box(326050.0, 7390050.0, 326550.0, 7390550.0),
+            },
+        ],
+        geometry="geometry",
+        crs="EPSG:31983",
+    )
+    caminho_cov = tmp_path / "coverage.gpkg"
+    cov.to_file(caminho_cov, driver="GPKG")
+
+    dir_ev = tmp_path / "evidencias"
+    relatorio = executar_auditoria(
+        caminho_coverage=caminho_cov,
+        caminho_courts=tmp_path / "inexistente_courts.geojson",
+        caminho_deteccoes=tmp_path / "inexistente_det.gpkg",
+        caminho_osm=tmp_path / "inexistente_osm.geojson",
+        caminho_referencia=tmp_path / "inexistente_ref.gpkg",
+        destino_metrics=tmp_path / "metrics.json",
+        diretorio_evidencias=dir_ev,
+        caminho_config=CAMINHO_CONFIG_PADRAO,
+    )
+
+    assert relatorio["status"] == "aguardando_referencia_anotada"
+    assert len(relatorio["evidencias_geradas"]) == 1
+    assert "SP_DEV_1" in relatorio["evidencias_geradas"][0]
+    assert not (dir_ev / "evidencia_SP_AUD_1.png").exists()
+
+    destino_cega = tmp_path / "blocos_cega.gpkg"
+    total_exportado = preparar_blocos_para_anotacao(caminho_coverage=caminho_cov, destino_gpkg=destino_cega)
+    assert total_exportado == 1
+    assert gpd.read_file(destino_cega)["tile_id"].tolist() == ["SP_AUD_1"]

@@ -142,6 +142,7 @@ def detectar_candidatos_em_imagem(
     janela_bbox: tuple[float, float, float, float],
     nucleo_bbox: tuple[float, float, float, float],
     tile_id: str,
+    usar_rotacionado: bool = True,
 ) -> list[dict[str, Any]]:
     """Detecta candidatos a quadras de tenis (inclusive inclinadas) e filtra pelo nucleo."""
     with Image.open(caminho_imagem) as img:
@@ -180,14 +181,22 @@ def detectar_candidatos_em_imagem(
 
     deteccoes: list[dict[str, Any]] = []
     for y1_1m, x1_1m, y2_1m, x2_1m, area_1m, pontos_xy in componentes:
-        resultado_mrr = _retangulo_minimo_rotacionado(pontos_xy)
-        if resultado_mrr is None:
-            continue
+        if usar_rotacionado:
+            resultado_mrr = _retangulo_minimo_rotacionado(pontos_xy)
+            if resultado_mrr is None:
+                continue
+            mrr_1m, maior, menor = resultado_mrr
+            area_caixa_m = float(mrr_1m.area)
+        else:
+            largura_comp_m = float(x2_1m - x1_1m)
+            altura_comp_m = float(y2_1m - y1_1m)
+            maior = max(largura_comp_m, altura_comp_m)
+            menor = max(1.0, min(largura_comp_m, altura_comp_m))
+            mrr_1m = box(float(x1_1m), float(y1_1m), float(x2_1m), float(y2_1m))
+            area_caixa_m = largura_comp_m * altura_comp_m
 
-        mrr_1m, maior, menor = resultado_mrr
         razao = maior / menor
-        area_mrr_m = float(mrr_1m.area)
-        solidez = float(area_1m) / area_mrr_m if area_mrr_m > 0 else 0.0
+        solidez = float(area_1m) / area_caixa_m if area_caixa_m > 0 else 0.0
 
         # Filtros geometricos compativeis com uma quadra de tenis (23.77 x 10.97 m + recuo)
         if not (20.0 <= maior <= 48.0 and 9.0 <= menor <= 26.0):
@@ -259,6 +268,7 @@ def rodar_detector_em_lote(
     caminho_coverage: Path = PASTA_CV / "outputs/coverage.gpkg",
     destino_gpkg: Path = PASTA_CV / "data/interim/deteccoes_brutas.gpkg",
     destino_resumo: Path = PASTA_CV / "outputs/detector_summary.json",
+    usar_rotacionado: bool = True,
 ) -> dict[str, Any]:
     """Executa o detector em todos os blocos validos listados em coverage.gpkg."""
     cov = gpd.read_file(caminho_coverage)
@@ -290,6 +300,7 @@ def rodar_detector_em_lote(
                 janela_bbox=janela_bbox,
                 nucleo_bbox=nucleo_bbox,
                 tile_id=str(linha["tile_id"]),
+                usar_rotacionado=usar_rotacionado,
             )
         )
 

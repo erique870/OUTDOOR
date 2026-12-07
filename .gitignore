@@ -240,5 +240,6 @@ computer-vision/checkpoints/*
 !computer-vision/checkpoints/.gitkeep
 computer-vision/logs/*
 !computer-vision/logs/.gitkeep
+!computer-vision/report/logs/*.log
 computer-vision/outputs/demo/
 computer-vision/report/evidencias_demo/

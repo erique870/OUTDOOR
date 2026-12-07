@@ -1,0 +1,8 @@
+2026-12-07T11:11:38Z | INFO | sp_tennis_courts.batch_fetch | Iniciando download em lotes: escopo=splits, blocos=60
+2026-12-07T11:11:46Z | INFO | sp_tennis_courts.batch_fetch | Lote concluido: validos=60/60, por_status={'em_cache': 60}, area=14.6172 km2
+2026-12-07T11:11:47Z | INFO | sp_tennis_courts.detector | Executando detector geometrico-visual a partir de: computer-vision/outputs/coverage.gpkg
+2026-12-07T11:11:58Z | INFO | sp_tennis_courts.detector | Deteccao concluida: blocos=60, deteccoes_brutas=75, pisos={'saibro': 69, 'quadra_rapida': 6}
+2026-12-07T11:11:59Z | INFO | sp_tennis_courts.reconcile | Iniciando conciliacao e deduplicacao (escopo=cobertura)...
+2026-12-07T11:11:59Z | INFO | sp_tennis_courts.reconcile | Inventario gerado: total=129, classes={'incerta': 66, 'candidata': 62, 'confirmada': 1}, origens={'apenas_visual': 73, 'apenas_osm': 54, 'osm_e_visual': 2}
+2026-12-07T11:11:59Z | INFO | sp_tennis_courts.audit | Executando auditoria e geracao de evidencias visuais...
+2026-12-07T11:12:02Z | INFO | sp_tennis_courts.audit | Auditoria finalizada: status=aguardando_referencia_anotada, evidencias=4

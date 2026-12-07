@@ -28,19 +28,20 @@
 
 ---
 
-## 3. Resultados medidos no recorte de demonstração (`dev`, 3 blocos)
+## 3. Resultados medidos no recorte expandido (`splits`: 60 blocos)
 
-No recorte inicial validado ponta a ponta (`0,75 km²`, `0,0493%` do município):
+No recorte estratificado completo (`30 dev` + `30 auditoria`, totalizando **`14,6172 km²`**, ou **`0,9609%`** do município de São Paulo):
 - **Piloto GeoSampa WMS (`250 m × 250 m` @ `0,25 m/px`):** `3/3` imagens válidas, média de `1,9716 MB` e latência média de `0,655 s`.
-- **Download em lote (`600 m × 600 m` @ `0,25 m/px`):** `3/3` blocos válidos (`em_cache` na reexecução com retomada).
-- **Detector geométrico-visual:** `4` detecções brutas (`3 saibro`, `1 quadra_rapida`).
-- **Inventário conciliado (`computer-vision/outputs/courts.geojson`):** `5` registros totais no recorte (`3 confirmada`, `2 incerta`; sendo `4 apenas_visual` e `1 apenas_osm`).
-- **Auditoria independente:** pipeline implementado (`avaliar_deteccoes` com pareamento 1-a-1, TP/FP/FN, Precisão, Revocação, erro assinado e MAE por bloco), aguardando a anotação de referência em `referencia_auditoria.gpkg` para fechar os números municipais completos; `3` evidências PNG geradas em `computer-vision/report/evidencias/`.
+- **Download em lote (`600 m × 600 m` @ `0,25 m/px`):** `60/60` blocos válidos (`57` baixados + `3` em cache).
+- **Detector geométrico-visual:** `75` detecções brutas (`69 saibro`, `6 quadra_rapida`) em `~12 s` de CPU.
+- **Inventário conciliado (`computer-vision/outputs/courts.geojson`):** `129` registros no recorte (`63 confirmada`, `66 incerta`; sendo `73 apenas_visual`, `54 apenas_osm` e `2 osm_e_visual`, sobre `56` candidatos OSM presentes na área).
+- **Diagnóstico da linha de base visual:** a heurística baseada em cor e retângulos casou apenas `2` de `56` candidatos OSM no recorte, enquanto propôs `69` candidatos na classe `saibro` (onde telhados cerâmicos têm assinatura RGB semelhante), evidenciando a necessidade de revisão em `reviews.csv` e evolução para detector supervisionado nos blocos `dev`.
+- **Auditoria independente:** pipeline implementado (`avaliar_deteccoes` com pareamento 1-a-1, TP/FP/FN, Precisão, Revocação, erro assinado e MAE por bloco), aguardando a anotação de referência em `referencia_auditoria.gpkg` para fechar as métricas finais; `4` evidências PNG geradas em `computer-vision/report/evidencias/`.
 
 ---
 
 ## 4. Limitações e próximos passos
 
-- **Cobertura atual:** o fluxo completo foi executado e validado nos primeiros `3` blocos de desenvolvimento; expandir para os `60` blocos de `dev`/`auditoria` (~`39 s` de download estimado no WMS à taxa observada) e posteriormente aos `274` blocos com OSM + amostra estratificada dos `6.205` blocos sem OSM permite publicar a estimativa municipal com intervalo de confiança.
+- **Cobertura atual:** o fluxo completo foi executado e validado nos `60` blocos estratificados (`dev` + `auditoria`, `14,6172 km²`); expandir aos `274` blocos com OSM + amostra estratificada dos `6.205` blocos sem OSM permite publicar a estimativa municipal com intervalo de confiança.
 - **Detector heurístico:** sensível a variações extremas de cor de piso ou oclusão por copas de árvores; o próximo passo natural é usar os blocos `dev` rotulados para ajustar um detector leve (ex.: YOLO compacto) mantendo o mesmo contrato `pixel -> EPSG:31983` e a mesma auditoria independente.
 - **Defasagem temporal:** `ORTO_RGB_2020` reflete o aerolevantamento de 2020; alterações posteriores permanecem separadas do inventário desta campanha.

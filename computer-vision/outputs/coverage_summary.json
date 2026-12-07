@@ -1,12 +1,13 @@
 {
-  "data_execucao_utc": "2026-12-06T21:43:38Z",
+  "data_execucao_utc": "2026-12-07T13:47:18Z",
   "resolucao_m_px": 0.25,
-  "total_blocos_alvo": 3,
+  "total_blocos_alvo": 60,
   "por_status": {
+    "baixado": 57,
     "em_cache": 3
   },
-  "blocos_validos": 3,
-  "area_processada_km2": 0.75,
-  "fracao_municipio_sp": 0.000493,
+  "blocos_validos": 60,
+  "area_processada_km2": 14.6172,
+  "fracao_municipio_sp": 0.009609,
   "arquivo_coverage": "computer-vision/outputs/coverage.gpkg"
 }

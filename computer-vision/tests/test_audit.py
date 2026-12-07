@@ -3,8 +3,9 @@
 from pathlib import Path
 
 import geopandas as gpd
+import numpy as np
 from PIL import Image
-from shapely.geometry import box
+from shapely.geometry import Point, Polygon, box
 
 from sp_tennis_courts.audit import (
     avaliar_deteccoes,
@@ -67,6 +68,54 @@ def test_gerar_evidencia_bloco_salva_png(tmp_path: Path) -> None:
     )
     assert destino.exists()
     assert destino.stat().st_size > 0
+
+
+def test_gerar_evidencia_desenha_poligono_rotacionado_e_ponto(tmp_path: Path) -> None:
+    """Garante que evidencias desenham o poligono real rotacionado (nao a AABB) e pontos OSM."""
+    caminho_tile = tmp_path / "tile.png"
+    Image.new("RGB", (200, 200), (20, 20, 20)).save(caminho_tile, format="PNG")
+
+    # Losango rotacionado no centro (100, 100) em pixels -> (325100, 7390100) no mapa
+    losango = Polygon(
+        [
+            (325100.0, 7390140.0),
+            (325140.0, 7390100.0),
+            (325100.0, 7390060.0),
+            (325060.0, 7390100.0),
+            (325100.0, 7390140.0),
+        ]
+    )
+    gdf_pred = gpd.GeoDataFrame(
+        [
+            {
+                "court_id": "SP_Q_ROT1",
+                "classe_final": "confirmada",
+                "prob_tenis_clip": 0.91,
+                "geometry": losango,
+            },
+            {
+                "court_id": "SP_Q_PT1",
+                "classe_final": "incerta",
+                "geometry": Point(325030.0, 7390030.0),
+            },
+        ],
+        geometry="geometry",
+        crs="EPSG:31983",
+    )
+
+    destino = tmp_path / "evidencia_rot.png"
+    gerar_evidencia_bloco(
+        caminho_tile=caminho_tile,
+        janela_bbox=(325000.0, 7390000.0, 325200.0, 7390200.0),
+        destino_png=destino,
+        gdf_pred=gdf_pred,
+    )
+
+    arr = np.asarray(Image.open(destino))
+    # O canto superior-esquerdo da AABB do losango (px=60, py=60) deve permanecer fundo escuro
+    assert tuple(arr[60, 60]) == (20, 20, 20)
+    # O vertice superior do losango (px=100, py=60) deve estar desenhado na cor verde de confirmada
+    assert int(arr[60, 100, 1]) >= 200
 
 
 def test_executar_auditoria_protege_anotacao_cega_sem_referencia(tmp_path: Path) -> None:

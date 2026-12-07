@@ -120,6 +120,64 @@ def _mapa_para_pixel_bbox(
     return px1, py1, px2, py2
 
 
+def _mapa_para_pixel_pontos(
+    coords: Any,
+    janela_bbox: tuple[float, float, float, float],
+    largura_px: int,
+    altura_px: int,
+) -> list[tuple[float, float]]:
+    """Converte sequencia de coordenadas EPSG:31983 para pontos em pixels na imagem."""
+    j_minx, j_miny, j_maxx, j_maxy = janela_bbox
+    res_x = (j_maxx - j_minx) / float(largura_px)
+    res_y = (j_maxy - j_miny) / float(altura_px)
+    return [((float(x) - j_minx) / res_x, (j_maxy - float(y)) / res_y) for x, y in coords]
+
+
+def _desenhar_geometria_evidencia(
+    desenho: ImageDraw.ImageDraw,
+    geom: Any,
+    janela_bbox: tuple[float, float, float, float],
+    largura_px: int,
+    altura_px: int,
+    cor: tuple[int, int, int],
+    largura_linha: int = 3,
+    rotulo: str = "",
+) -> None:
+    """Desenha poligono real (inclusive rotacionado) ou ponto sobre a imagem de evidencia."""
+    if geom is None or geom.is_empty:
+        return
+
+    if geom.geom_type == "MultiPolygon":
+        for parte in geom.geoms:
+            _desenhar_geometria_evidencia(
+                desenho, parte, janela_bbox, largura_px, altura_px, cor, largura_linha, rotulo=""
+            )
+        if rotulo:
+            px1, py1, _, _ = _mapa_para_pixel_bbox(geom, janela_bbox, largura_px, altura_px)
+            desenho.text((max(2.0, px1), max(2.0, py1 - 12.0)), rotulo, fill=cor)
+        return
+
+    if geom.geom_type == "Polygon":
+        pontos = _mapa_para_pixel_pontos(geom.exterior.coords, janela_bbox, largura_px, altura_px)
+        if len(pontos) >= 3:
+            desenho.polygon(pontos, outline=cor, width=largura_linha)
+        if rotulo and pontos:
+            min_x = min(p[0] for p in pontos)
+            min_y = min(p[1] for p in pontos)
+            desenho.text((max(2.0, min_x), max(2.0, min_y - 12.0)), rotulo, fill=cor)
+        return
+
+    # Fallback para Point ou outras geometrias (ex.: nos OSM)
+    centro = geom.centroid
+    pts = _mapa_para_pixel_pontos([(centro.x, centro.y)], janela_bbox, largura_px, altura_px)
+    if pts:
+        cx, cy = pts[0]
+        raio = 8.0
+        desenho.ellipse([cx - raio, cy - raio, cx + raio, cy + raio], outline=cor, width=largura_linha)
+        if rotulo:
+            desenho.text((max(2.0, cx + raio + 2.0), max(2.0, cy - 6.0)), rotulo, fill=cor)
+
+
 def gerar_evidencia_bloco(
     caminho_tile: Path,
     janela_bbox: tuple[float, float, float, float],
@@ -127,7 +185,14 @@ def gerar_evidencia_bloco(
     gdf_pred: gpd.GeoDataFrame | None = None,
     gdf_ref: gpd.GeoDataFrame | None = None,
 ) -> Path:
-    """Desenha caixas de predicao/referencia sobre o recorte PNG para inspecao visual."""
+    """Desenha poligonos reais de predicao/referencia sobre o recorte PNG para inspecao visual."""
+    cores_classe = {
+        "confirmada": (0, 230, 80),
+        "candidata": (255, 165, 0),
+        "incerta": (255, 220, 0),
+        "excluida": (230, 50, 50),
+    }
+
     with Image.open(caminho_tile) as img:
         rgb = img.convert("RGB")
         largura_px, altura_px = rgb.size
@@ -135,22 +200,44 @@ def gerar_evidencia_bloco(
 
         if gdf_ref is not None and not gdf_ref.empty:
             for _, row in gdf_ref.iterrows():
-                px1, py1, px2, py2 = _mapa_para_pixel_bbox(row["geometry"], janela_bbox, largura_px, altura_px)
-                desenho.rectangle([px1, py1, px2, py2], outline=(0, 220, 255), width=3)
+                _desenhar_geometria_evidencia(
+                    desenho,
+                    row["geometry"],
+                    janela_bbox,
+                    largura_px,
+                    altura_px,
+                    cor=(0, 220, 255),
+                    largura_linha=3,
+                    rotulo="REF",
+                )
 
         if gdf_pred is not None and not gdf_pred.empty:
             for _, row in gdf_pred.iterrows():
                 classe = str(row.get("classe_final", row.get("classe_inicial", "candidata")))
-                if classe == "confirmada":
-                    cor = (0, 230, 80)
-                elif classe == "candidata":
-                    cor = (255, 165, 0)
-                elif classe == "incerta":
-                    cor = (255, 220, 0)
-                else:
-                    cor = (230, 50, 50)
-                px1, py1, px2, py2 = _mapa_para_pixel_bbox(row["geometry"], janela_bbox, largura_px, altura_px)
-                desenho.rectangle([px1, py1, px2, py2], outline=cor, width=3)
+                cor = cores_classe.get(classe, (230, 50, 50))
+                largura_linha = 2 if classe == "excluida" else 3
+
+                partes_rotulo: list[str] = []
+                cid = str(row.get("court_id") or "").strip()
+                if cid:
+                    partes_rotulo.append(cid)
+                prob_clip = row.get("prob_tenis_clip")
+                if prob_clip is not None and str(prob_clip) not in {"", "nan", "None"}:
+                    try:
+                        partes_rotulo.append(f"CLIP:{float(prob_clip):.2f}")
+                    except (TypeError, ValueError):
+                        pass
+
+                _desenhar_geometria_evidencia(
+                    desenho,
+                    row["geometry"],
+                    janela_bbox,
+                    largura_px,
+                    altura_px,
+                    cor=cor,
+                    largura_linha=largura_linha,
+                    rotulo=" ".join(partes_rotulo),
+                )
 
         destino_png.parent.mkdir(parents=True, exist_ok=True)
         rgb.save(destino_png, format="PNG")

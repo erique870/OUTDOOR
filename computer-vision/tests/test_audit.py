@@ -130,3 +130,79 @@ def test_executar_auditoria_protege_anotacao_cega_sem_referencia(tmp_path: Path)
     total_exportado = preparar_blocos_para_anotacao(caminho_coverage=caminho_cov, destino_gpkg=destino_cega)
     assert total_exportado == 1
     assert gpd.read_file(destino_cega)["tile_id"].tolist() == ["SP_AUD_1"]
+
+
+def test_executar_auditoria_inclui_blocos_vazios_e_separa_candidata(tmp_path: Path) -> None:
+    """Garante que blocos de auditoria sem quadras reais entram no MAE e contam FPs."""
+    cov = gpd.GeoDataFrame(
+        [
+            {
+                "tile_id": "SP_AUD_1",
+                "split": "auditoria",
+                "status_cobertura": "em_cache",
+                "arquivo_tile": "",
+                "janela_minx": 325000.0,
+                "janela_miny": 7390000.0,
+                "janela_maxx": 325600.0,
+                "janela_maxy": 7390600.0,
+                "geometry": box(325050.0, 7390050.0, 325550.0, 7390550.0),
+            },
+            {
+                "tile_id": "SP_AUD_2_VAZIO",
+                "split": "auditoria",
+                "status_cobertura": "em_cache",
+                "arquivo_tile": "",
+                "janela_minx": 326000.0,
+                "janela_miny": 7390000.0,
+                "janela_maxx": 326600.0,
+                "janela_maxy": 7390600.0,
+                "geometry": box(326050.0, 7390050.0, 326550.0, 7390550.0),
+            },
+        ],
+        geometry="geometry",
+        crs="EPSG:31983",
+    )
+    caminho_cov = tmp_path / "coverage.gpkg"
+    cov.to_file(caminho_cov, driver="GPKG")
+
+    # Referencia tem apenas 1 quadra em SP_AUD_1; SP_AUD_2_VAZIO nao tem nenhuma quadra real
+    caminho_ref = tmp_path / "referencia_auditoria.gpkg"
+    gpd.GeoDataFrame(
+        [{"tile_id": "SP_AUD_1", "geometry": box(325100.0, 7390100.0, 325112.0, 7390124.0)}],
+        geometry="geometry",
+        crs="EPSG:31983",
+    ).to_file(caminho_ref, driver="GPKG")
+
+    # Inventario tem 1 confirmada (TP) em SP_AUD_1 e 1 candidata (FP) no bloco vazio SP_AUD_2_VAZIO
+    caminho_courts = tmp_path / "courts.geojson"
+    gpd.GeoDataFrame(
+        [
+            {"classe_final": "confirmada", "geometry": box(325100.0, 7390100.0, 325112.0, 7390124.0)},
+            {"classe_final": "candidata", "geometry": box(326100.0, 7390100.0, 326112.0, 7390124.0)},
+        ],
+        geometry="geometry",
+        crs="EPSG:31983",
+    ).to_crs("EPSG:4326").to_file(caminho_courts, driver="GeoJSON")
+
+    relatorio = executar_auditoria(
+        caminho_coverage=caminho_cov,
+        caminho_courts=caminho_courts,
+        caminho_deteccoes=tmp_path / "inexistente_det.gpkg",
+        caminho_osm=tmp_path / "inexistente_osm.geojson",
+        caminho_referencia=caminho_ref,
+        destino_metrics=tmp_path / "metrics.json",
+        diretorio_evidencias=tmp_path / "ev",
+        caminho_config=CAMINHO_CONFIG_PADRAO,
+    )
+
+    assert relatorio["status"] == "auditoria_concluida"
+    comp_conf = relatorio["comparacao"]["inventario_confirmado"]
+    comp_cand = relatorio["comparacao"]["inventario_confirmado_e_candidato"]
+
+    assert comp_conf["n_blocos"] == 2
+    assert comp_conf["tp"] == 1
+    assert comp_conf["fp"] == 0
+    assert comp_cand["n_blocos"] == 2
+    assert comp_cand["tp"] == 1
+    assert comp_cand["fp"] == 1
+    assert comp_cand["mae_por_bloco"] == 0.5

@@ -12,8 +12,10 @@ def test_carregar_definicoes_padrao() -> None:
     assert definicoes["territorio"]["codigo_ibge"] == "3550308"
     assert definicoes["territorio"]["regra_divisa"] == "centroide_no_municipio"
     assert "confirmada" in definicoes["classes"]["validas"]
+    assert "candidata" in definicoes["classes"]["validas"]
     assert "incerta" in definicoes["classes"]["validas"]
     assert "padel" in definicoes["classes"]["exclusoes_explicitas"]
+    assert definicoes["periodo"]["campanha_oficial"] != "a_definir_no_piloto"
 
 
 def test_crs_de_trabalho_eh_metrico() -> None:

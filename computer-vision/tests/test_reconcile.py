@@ -136,3 +136,30 @@ def test_conciliacao_classes_honestas_e_mesclagem_reviews(tmp_path: Path) -> Non
     assert row_q3["classe_final"] == "excluida"
     assert cid_q3 in reviews.read_text(encoding="utf-8")
     assert len(gdf_revisado) == 4
+
+
+def test_mesclar_reviews_preserva_revisao_fora_do_recorte(tmp_path: Path) -> None:
+    """Garante que revisoes humanas ja salvas de outro recorte nao sejam perdidas."""
+    reviews = tmp_path / "reviews.csv"
+    reviews.write_text(
+        "court_id,origem,classe_inicial,classe_revisada,motivo_revisao,tile_id,osm_id,confianca\n"
+        "SP_Q_FORA0001,apenas_visual,candidata,confirmada,revisada_antes,SP_999_999,,0.82\n",
+        encoding="utf-8",
+    )
+
+    q_atual = box(325000.0, 7390000.0, 325012.0, 7390024.0)
+    gdf_visual = gpd.GeoDataFrame(
+        [{"tile_id": "SP_001_001", "confianca": 0.75, "geometry": q_atual}],
+        geometry="geometry",
+        crs="EPSG:31983",
+    )
+    gdf_osm = gpd.GeoDataFrame(
+        columns=["osm_id", "status_cobertura", "geometry"],
+        geometry="geometry",
+        crs="EPSG:31983",
+    )
+
+    conciliar_e_deduplicar(gdf_visual=gdf_visual, gdf_osm=gdf_osm, caminho_reviews=reviews)
+    conteudo = reviews.read_text(encoding="utf-8")
+    assert "SP_Q_FORA0001" in conteudo
+    assert "revisada_antes" in conteudo

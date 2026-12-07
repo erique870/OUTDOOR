@@ -7,8 +7,8 @@
     "crs_trabalho": "EPSG:31983",
     "area_km2": 1521.1739,
     "sha256_raw": "f1bdf75deb96e3f7a990387b2e74cde752ddb8e87eebe448de006e36926bb718",
-    "arquivo_raw": "data/raw/sp_municipio_ibge_3550308_raw.geojson",
-    "arquivo_processado": "data/raw/sp_municipio_31983.gpkg"
+    "arquivo_raw": "computer-vision/data/raw/sp_municipio_ibge_3550308_raw.geojson",
+    "arquivo_processado": "computer-vision/data/raw/sp_municipio_31983.gpkg"
   },
   "osm_baseline": {
     "fonte": "OpenStreetMap Overpass API",

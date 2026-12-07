@@ -12,7 +12,7 @@ territorio:
   regra_divisa: "centroide_no_municipio"  # Quadra na divisa e atribuida ao municipio que contem seu centroide
 
 periodo:
-  campanha_oficial: "a_definir_no_piloto"
+  campanha_oficial: "GeoSampa ORTO_RGB_2020 (aereo)"
   fontes_candidatas:
     - nome: "GeoSampa / IGC-SP ortofoto RGB 2023/2024"
       resolucao_m_px: 0.25

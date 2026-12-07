@@ -1,20 +1,20 @@
 {
-  "data_execucao_utc": "2026-12-07T18:28:08Z",
+  "data_execucao_utc": "2026-12-07T21:30:22Z",
   "escopo": "cobertura",
-  "deteccoes_visuais_brutas": 3175,
-  "deteccoes_visuais_unicas": 3175,
+  "deteccoes_visuais_brutas": 8154,
+  "deteccoes_visuais_unicas": 7962,
   "candidatos_osm_considerados": 661,
-  "total_inventario": 3817,
+  "total_inventario": 8308,
   "por_classe_final": {
-    "excluida": 2932,
-    "incerta": 778,
-    "candidata": 99,
+    "candidata": 3283,
+    "excluida": 3186,
+    "incerta": 1831,
     "confirmada": 8
   },
   "por_origem": {
-    "apenas_visual": 3156,
-    "apenas_osm": 642,
-    "osm_e_visual": 19
+    "apenas_visual": 7646,
+    "apenas_osm": 346,
+    "osm_e_visual": 316
   },
   "arquivo_courts": "computer-vision/outputs/courts.geojson",
   "arquivo_reviews": "computer-vision/outputs/reviews.csv",

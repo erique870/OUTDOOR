@@ -1,4 +1,4 @@
-"""Testes de consistencia numerica entre os JSONs oficiais, figuras e o relatorio tecnico."""
+"""Testes de consistencia numerica entre os JSONs oficiais, checkpoint, figuras e relatorio tecnico."""
 
 import json
 from pathlib import Path
@@ -11,7 +11,7 @@ def _ler_json(caminho: Path) -> dict:
 
 
 def _fmt_int(valor: int) -> str:
-    """Formata inteiro com separador de milhar em pt-BR (ex.: 3175 -> '3.175')."""
+    """Formata inteiro com separador de milhar em pt-BR (ex.: 8154 -> '8.154')."""
     return f"{valor:,}".replace(",", ".")
 
 
@@ -33,7 +33,6 @@ def test_consistencia_numerica_relatorio_e_jsons() -> None:
     v1 = ablat["variantes"]["v1_alinhado_eixos"]
     v2 = ablat["variantes"]["v2_rotacionado"]
     v3 = ablat["variantes"]["v3_rotacionado_subdividido"]
-    v4 = ablat["variantes"]["v4_rotacionado_subdividido_clip_aprovado"]
 
     esperados = [
         _fmt_int(osm["total_elementos_bbox"]),
@@ -59,11 +58,23 @@ def test_consistencia_numerica_relatorio_e_jsons() -> None:
         _fmt_int(v1["total_propostas"]),
         _fmt_int(v2["total_propostas"]),
         _fmt_int(v3["total_propostas"]),
-        _fmt_int(v4["total_propostas"]),
-        str(v4["reducao_propostas_vs_v3_pct"]).replace(".", ","),
         _fmt_int(est["universo_estratos"]["total_blocos"]),
         str(piloto["resumo_medido"]["media_latencia_s"]).replace(".", ","),
     ]
+
+    variantes = ablat["variantes"]
+    if "v5_neural_probe" in variantes:
+        v5 = variantes["v5_neural_probe"]
+        esperados.extend([_fmt_int(v5["total_propostas"]), _fmt_int(v5["casamentos_osm"])])
+    if "v5_neural_probe_clip_aprovado" in variantes:
+        v5_clip = variantes["v5_neural_probe_clip_aprovado"]
+        esperados.extend(
+            [
+                _fmt_int(v5_clip["total_propostas"]),
+                _fmt_int(v5_clip["casamentos_osm"]),
+                str(v5_clip["reducao_propostas_vs_v5_pct"]).replace(".", ","),
+            ]
+        )
 
     for valor in esperados:
         assert valor in relatorio, f"Valor '{valor}' esperado dos JSONs nao encontrado em relatorio_tecnico.md"
@@ -71,7 +82,8 @@ def test_consistencia_numerica_relatorio_e_jsons() -> None:
     for status_cov in cov.get("por_status", {}):
         assert status_cov in relatorio, f"Status de cobertura '{status_cov}' ausente em relatorio_tecnico.md"
 
-    # Confirma existencia das figuras e evidencias referenciadas
+    # Confirma existencia do checkpoint e das figuras/evidencias referenciadas
+    assert (PASTA_CV / "checkpoints/tennis_probe_v5.pt").is_file()
     for rel_img in (
         "figuras/mapa_cobertura_sp.png",
         "figuras/ablacao_detector.png",

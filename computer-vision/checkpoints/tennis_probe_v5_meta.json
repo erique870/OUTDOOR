@@ -1,0 +1,19 @@
+{
+  "data_treino_utc": "2026-12-07T20:56:22Z",
+  "backbone": "openai/clip-vit-base-patch32",
+  "split_treino": "dev (sem vazamento com auditoria)",
+  "n_blocos_dev": 30,
+  "n_amostras_total": 579,
+  "n_positivos": 160,
+  "n_negativos": 419,
+  "validacao_cruzada_dev": {
+    "n_folds_tile": 5,
+    "tp_oof": 149,
+    "fp_oof": 3,
+    "fn_oof": 11,
+    "precisao_oof": 0.9803,
+    "revocacao_oof": 0.9313,
+    "f1_oof": 0.9551
+  },
+  "checkpoint": "computer-vision/checkpoints/tennis_probe_v5.pt"
+}

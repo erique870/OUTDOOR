@@ -375,11 +375,14 @@ def gerar_galeria_entrevista(
         arq = Path(str(b.get("arquivo_tile") or "").strip())
         return (b, arq) if arq.is_file() else None
 
-    # Caso 1: Acerto visual fora do cadastro OSM
+    # Caso 1: Acerto visual fora do cadastro OSM (prioriza poligono rotacionado sobre fallback quadrado)
     if {"origem", "veredicto_clip"}.issubset(c_perm.columns):
         fora_osm = c_perm[
             (c_perm["origem"] == "apenas_visual") & (c_perm["veredicto_clip"] == "aprovado_visual")
-        ].sort_values("prob_tenis_clip", ascending=False)
+        ].copy()
+        if not fora_osm.empty:
+            fora_osm["_nao_fb"] = (fora_osm.geometry.area - 576.0).abs() > 1.0
+            fora_osm = fora_osm.sort_values(["_nao_fb", "confianca", "prob_tenis_clip"], ascending=[False, False, False])
         for _, row in fora_osm.iterrows():
             info = _bloco_para_geom(row["geometry"])
             if info is None:
@@ -387,7 +390,7 @@ def gerar_galeria_entrevista(
             b, arq = info
             jbox = (float(b["janela_minx"]), float(b["janela_miny"]), float(b["janela_maxx"]), float(b["janela_maxy"]))
             c = row["geometry"].centroid
-            preds = c_perm[c_perm.geometry.centroid.distance(c) <= 80.0]
+            preds = fora_osm[fora_osm["court_id"] == row["court_id"]]
             dest = diretorio_evidencias / "caso_1_acerto_fora_osm.png"
             _salvar_recorte_curado(
                 arq, jbox, (c.x, c.y), dest,
@@ -405,7 +408,8 @@ def gerar_galeria_entrevista(
         if not rejeitados.empty:
             prio_cls = {"outro_esporte": 0, "quadra_coberta": 1, "telhado_ou_edificio": 2, "vegetacao_ou_rua": 3}
             rejeitados["_p"] = rejeitados["classe_predita_clip"].map(prio_cls).fillna(4)
-            rejeitados = rejeitados.sort_values(["_p", "confianca"], ascending=[True, False])
+            rejeitados["_nao_fb"] = (rejeitados.geometry.area - 576.0).abs() > 1.0
+            rejeitados = rejeitados.sort_values(["_p", "_nao_fb", "confianca"], ascending=[True, False, False])
             for _, row in rejeitados.iterrows():
                 info = _bloco_para_geom(row["geometry"])
                 if info is None:
@@ -413,7 +417,7 @@ def gerar_galeria_entrevista(
                 b, arq = info
                 jbox = (float(b["janela_minx"]), float(b["janela_miny"]), float(b["janela_maxx"]), float(b["janela_maxy"]))
                 c = row["geometry"].centroid
-                preds = c_perm[c_perm.geometry.centroid.distance(c) <= 80.0]
+                preds = c_perm[c_perm["court_id"] == row["court_id"]]
                 dest = diretorio_evidencias / "caso_2_confusao_filtrada_clip.png"
                 _salvar_recorte_curado(
                     arq, jbox, (c.x, c.y), dest,
@@ -427,12 +431,18 @@ def gerar_galeria_entrevista(
                 galeria["confusao_filtrada_clip"] = str(dest)
                 break
 
-        # Caso 3: Par de quadras adjacentes preservadas com IDs distintos
-        aprov = c_perm[c_perm["veredicto_clip"] == "aprovado_visual"].reset_index(drop=True)
+        # Caso 3: Par de quadras adjacentes preservadas com IDs distintos (prioriza poligonos nao-fallback)
+        aprov = c_perm[c_perm["veredicto_clip"] == "aprovado_visual"].copy()
+        if not aprov.empty:
+            aprov["_nao_fb"] = (aprov.geometry.area - 576.0).abs() > 1.0
+            aprov["_tem_osm"] = aprov["origem"].isin(["apenas_osm", "osm_e_visual"])
+            aprov = aprov.sort_values(["_nao_fb", "_tem_osm", "prob_tenis_clip"], ascending=[False, False, False]).reset_index(drop=True)
         for i in range(len(aprov)):
             ga = aprov.iloc[i]["geometry"]
             encontrou = False
             for j in range(i + 1, len(aprov)):
+                if bool(aprov.iloc[i].get("_nao_fb", True)) and not bool(aprov.iloc[j].get("_nao_fb", True)):
+                    continue
                 gb = aprov.iloc[j]["geometry"]
                 d = float(ga.centroid.distance(gb.centroid))
                 if 10.0 <= d <= 26.0:
@@ -443,7 +453,7 @@ def gerar_galeria_entrevista(
                     jbox = (float(b["janela_minx"]), float(b["janela_miny"]), float(b["janela_maxx"]), float(b["janela_maxy"]))
                     mx = 0.5 * (ga.centroid.x + gb.centroid.x)
                     my = 0.5 * (ga.centroid.y + gb.centroid.y)
-                    preds = c_perm[c_perm.geometry.centroid.distance(ga.centroid) <= 85.0]
+                    preds = aprov[aprov["court_id"].isin([aprov.iloc[i]["court_id"], aprov.iloc[j]["court_id"]])]
                     dest = diretorio_evidencias / "caso_3_quadras_adjacentes_clube.png"
                     _salvar_recorte_curado(
                         arq, jbox, (mx, my), dest,

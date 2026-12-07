@@ -1,5 +1,5 @@
 {
-  "data_execucao_utc": "2026-12-07T18:45:15Z",
+  "data_execucao_utc": "2026-12-07T22:28:11Z",
   "status": "aguardando_referencia_anotada",
   "observacao": "Arquivo referencia_auditoria.gpkg nao encontrado; registradas definicoes dos estratos, amostra reservada e contagem observada no inventario sem extrapolar total municipal.",
   "universo_estratos": {
@@ -12,9 +12,9 @@
     "sem_osm": 15
   },
   "inventario_observado_classes": {
-    "excluida": 2932,
-    "incerta": 778,
-    "candidata": 99,
+    "candidata": 3283,
+    "excluida": 3186,
+    "incerta": 1831,
     "confirmada": 8
   },
   "premissas_e_limitacoes": [

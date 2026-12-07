@@ -19,17 +19,17 @@ flowchart LR
     Grade --> Splits["Splits dev vs auditoria (splits.py)"]
     GeoSampa["GeoSampa WMS ORTO_RGB_2020"] --> Lote["Download em lotes (batch_fetch.py)"]
     Splits --> Lote
-    Lote --> Detector["Detector rotacionado + cluster (detector.py)"]
+    Lote --> Detector["Detector neural v5 + local (neural_detector.py)"]
     Detector --> Conciliacao["Conciliacao + IDs estaveis (reconcile.py)"]
     OSM --> Conciliacao
     Conciliacao --> Verificador["Verificador zero-shot CLIP (verifier.py)"]
     Verificador --> Auditoria["Auditoria 1-a-1 + Evidencias (audit.py)"]
-    Verificador --> Ablacao["Benchmark e ablacao v1-v4 (benchmark.py)"]
+    Verificador --> Ablacao["Benchmark e ablacao v1-v5 (benchmark.py)"]
     Auditoria --> Estimador["Estimador estratificado + IC95% (estimator.py)"]
     Estimador --> Figuras["Mapa e graficos reproduziveis (plots.py)"]
 ```
 
-> **Nota sobre `checkpoints/` e pesos pré-treinados:** o propositor geométrico-visual (`detector.py`) é determinístico (sem pesos treinados localmente), enquanto o verificador (`verifier.py`) utiliza em CPU o modelo pré-treinado zero-shot `openai/clip-vit-base-patch32` (Hugging Face Hub, registrado em `data/manifest.json`), motivo pelo qual `computer-vision/checkpoints/` permanece apenas com `.gitkeep`. O mesmo contrato (`pixel -> EPSG:31983`) suporta a substituição futura por um detector supervisionado ajustado localmente.
+> **Nota sobre `checkpoints/` e pesos pré-treinados:** `computer-vision/checkpoints/tennis_probe_v5.pt` (`262 KB`, metadados em `tennis_probe_v5_meta.json`) contém o classificador PyTorch `ProbeQuadraTenis` treinado exclusivamente nos `30` blocos `dev` sobre embeddings `openai/clip-vit-base-patch32` (Hugging Face Hub, executado em CPU). O baseline geométrico-visual determinístico permanece disponível em `detector.py` para comparação na ablação (`v1..v3`).
 
 ```text
 ├── computer-vision/
@@ -50,10 +50,12 @@ flowchart LR
 │   │   ├── grid.py                 # Grade municipal (núcleo 500 m + sobreposição 50 m)
 │   │   ├── splits.py               # Splits estratificados (dev vs. auditoria)
 │   │   ├── batch_fetch.py          # Download em lotes com retomada e cobertura
-│   │   ├── detector.py             # Detector geometrico-visual rotacionado e georreferenciamento
+│   │   ├── detector.py             # Baseline geometrico-visual rotacionado (v1..v3)
+│   │   ├── train_probe.py          # Treino do ProbeQuadraTenis v5 no split dev (sem vazamento)
+│   │   ├── neural_detector.py      # Detector neural v5 (hotspots + CLIP + probe + refino local)
 │   │   ├── reconcile.py            # Conciliacao OSM + visual e deduplicacao
 │   │   ├── verifier.py             # Verificador zero-shot CLIP em CPU e priorizacao de revisao
-│   │   ├── benchmark.py            # Benchmark contra OSM e ablacao v1..v4
+│   │   ├── benchmark.py            # Benchmark contra OSM e ablacao v1..v5
 │   │   ├── audit.py                # Auditoria 1-a-1, metricas e galeria de evidencias visuais
 │   │   ├── estimator.py            # Estimador estratificado municipal (Horvitz-Thompson + bootstrap)
 │   │   ├── plots.py                # Geracao reproduzivel de mapa de cobertura e graficos
@@ -91,10 +93,11 @@ uv run --frozen python -m sp_tennis_courts.imagery --piloto
 uv run --frozen python -m sp_tennis_courts.grid
 uv run --frozen python -m sp_tennis_courts.splits
 uv run --frozen python -m sp_tennis_courts.batch_fetch --split splits_e_com_osm --workers 4
-uv run --frozen python -m sp_tennis_courts.detector
+uv run --frozen python -m sp_tennis_courts.train_probe
+uv run --frozen python -m sp_tennis_courts.neural_detector
 uv run --frozen python -m sp_tennis_courts.reconcile
 uv run --frozen python -m sp_tennis_courts.verifier
-uv run --frozen python -m sp_tennis_courts.benchmark
+uv run --frozen python -m sp_tennis_courts.benchmark --incluir-v5
 uv run --frozen python -m sp_tennis_courts.audit
 uv run --frozen python -m sp_tennis_courts.estimator
 uv run --frozen python -m sp_tennis_courts.plots

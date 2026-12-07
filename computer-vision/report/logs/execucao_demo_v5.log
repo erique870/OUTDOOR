@@ -1,0 +1,5 @@
+2026-12-07T19:43:41Z | INFO | sp_tennis_courts.demo | Iniciando demonstracao ponta a ponta isolada (limite=3 blocos)...
+2026-12-07T19:43:56Z | INFO | sp_tennis_courts.demo | Detector neural v5 na demo: deteccoes_brutas=11
+2026-12-07T19:43:58Z | INFO | sp_tennis_courts.demo | Verificador CLIP na demo: avaliados=10, veredictos={'incerto_visual': 4, 'rejeitado_visual': 4, 'aprovado_visual': 2}
+2026-12-07T19:44:02Z | INFO | sp_tennis_courts.demo | Demo concluida em computer-vision/outputs/demo: blocos_validos=3, deteccoes_brutas=11, inventario=10, evidencias=3
+2026-12-07T19:44:02Z | INFO | sp_tennis_courts.demo | Log completo registrado em: computer-vision/logs/execucao_20261207_224341.log

@@ -13,6 +13,7 @@ from sp_tennis_courts.config import CAMINHO_CONFIG_PADRAO, PASTA_CV, carregar_de
 from sp_tennis_courts.detector import rodar_detector_em_lote
 from sp_tennis_courts.grid import gerar_grade_municipal
 from sp_tennis_courts.logging_utils import configurar_logger
+from sp_tennis_courts.neural_detector import CAMINHO_CHECKPOINT_V5, rodar_detector_v5_em_lote
 from sp_tennis_courts.osm_baseline import (
     construir_consulta_overpass,
     consultar_overpass,
@@ -67,6 +68,8 @@ def executar_demo(
     diretorio_evidencias_demo: Path = PASTA_CV / "report/evidencias_demo",
     usar_clip: bool = True,
     fn_pontuar_clip: Any = None,
+    usar_v5: bool = True,
+    fn_pontuar_v5: Any = None,
 ) -> Path:
     """Executa o fluxo ponta a ponta em diretorio isolado, inclusive em clone limpo."""
     logger, caminho_log = configurar_logger(nome="sp_tennis_courts.demo")
@@ -133,11 +136,27 @@ def executar_demo(
         destino_coverage_gpkg=caminho_cov_demo,
         destino_resumo=diretorio_demo / "coverage_summary.json",
     )
-    res_det = rodar_detector_em_lote(
-        caminho_coverage=caminho_cov_demo,
-        destino_gpkg=caminho_det_demo,
-        destino_resumo=diretorio_demo / "detector_summary.json",
-    )
+    res_det: dict[str, Any] | None = None
+    if usar_v5 and (fn_pontuar_v5 is not None or (usar_clip and CAMINHO_CHECKPOINT_V5.is_file())):
+        try:
+            res_det = rodar_detector_v5_em_lote(
+                caminho_coverage=caminho_cov_demo,
+                destino_gpkg=caminho_det_demo,
+                destino_resumo=diretorio_demo / "detector_summary.json",
+                caminho_checkpoint=CAMINHO_CHECKPOINT_V5,
+                fn_pontuar_janelas=fn_pontuar_v5,
+            )
+            logger.info("Detector neural v5 na demo: deteccoes_brutas=%d", res_det["total_deteccoes_brutas"])
+        except Exception as exc:
+            logger.warning("Detector neural v5 indisponivel neste ambiente (%s); usando baseline v3.", exc)
+            res_det = None
+
+    if res_det is None:
+        res_det = rodar_detector_em_lote(
+            caminho_coverage=caminho_cov_demo,
+            destino_gpkg=caminho_det_demo,
+            destino_resumo=diretorio_demo / "detector_summary.json",
+        )
     res_inv = executar_reconciliacao(
         caminho_deteccoes=caminho_det_demo,
         caminho_osm=caminho_osm,

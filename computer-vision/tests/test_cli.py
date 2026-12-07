@@ -1,5 +1,6 @@
 """Testes de fumaca para a interface de linha de comando (CLI) e logging."""
 
+import json
 import shutil
 from pathlib import Path
 
@@ -97,6 +98,9 @@ def test_executar_demo_nao_sobrescreve_outputs_oficiais(
     def mock_pontuar(imagens: list[Image.Image]) -> list[dict[str, float]]:
         return [{"quadra_tenis_descoberta": 0.85, "telhado_ou_edificio": 0.15} for _ in imagens]
 
+    def mock_pontuar_v5(janelas: list[Image.Image]) -> list[tuple[float, float, float]]:
+        return [(0.90, 0.92, 0.86) for _ in janelas]
+
     monkeypatch.chdir(tmp_path)
     dir_demo = cv_tmp / "outputs/demo"
     dir_ev = cv_tmp / "report/evidencias_demo"
@@ -107,10 +111,14 @@ def test_executar_demo_nao_sobrescreve_outputs_oficiais(
         diretorio_evidencias_demo=dir_ev,
         usar_clip=True,
         fn_pontuar_clip=mock_pontuar,
+        usar_v5=True,
+        fn_pontuar_v5=mock_pontuar_v5,
     )
 
     assert caminho_log.exists()
     assert (dir_demo / "coverage_summary.json").exists()
+    assert (dir_demo / "detector_summary.json").exists()
+    assert json.loads((dir_demo / "detector_summary.json").read_text(encoding="utf-8"))["versao_detector"] == "v5_neural_probe_clip"
     assert (dir_demo / "inventory_summary.json").exists()
     assert (dir_demo / "verifier_summary.json").exists()
     assert (dir_demo / "metrics.json").exists()

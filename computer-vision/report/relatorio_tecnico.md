@@ -5,11 +5,11 @@
 
 ---
 
-## 1. Resposta à pergunta (estágio atual)
+## 1. Resposta à pergunta e escopo medido
 
-> **Formulação oficial com base apenas no que foi medido até aqui:**  
-> Identificamos **`8`** quadras confirmadas por tag explícita no OSM, **`3.283`** candidatas visuais aprovadas pelo verificador CLIP (ainda sem revisão humana) e **`1.831`** casos incertos (incluindo **`212`** feições `apenas_osm` aprovadas visualmente pelo CLIP aguardando confirmação humana) — além de **`3.186`** propostas visuais descartadas pelo CLIP como `excluida` — totalizando **`8.308`** registros conciliados na campanha aérea **GeoSampa `ORTO_RGB_2020`**, sobre **`75,4486 km²`** efetivamente processados (**`4,9599%`** do município de São Paulo, em `304` blocos: `100%` dos `274` blocos `com_osm` + `30` blocos estratificados `sem_osm`).  
-> O **total municipal exato** ainda não é publicado neste estágio porque falta concluir a anotação cega de referência (`referencia_auditoria.gpkg`) para medir omissões (`FN`), precisão e revocação e liberar o estimador estratificado em `outputs/municipal_estimate.json`, além de concluir a revisão humana dos itens pendentes em `outputs/reviews.csv`.
+> **Formulação oficial com base estritamente no que foi medido:**  
+> Identificamos **`8`** quadras confirmadas por tag explícita no OSM, **`3.283`** candidatas visuais aprovadas pelo verificador CLIP (sem revisão humana individual) e **`1.831`** casos incertos (incluindo **`212`** feições `apenas_osm` aprovadas visualmente pelo CLIP) — além de **`3.186`** propostas visuais descartadas pelo CLIP como `excluida` — totalizando **`8.308`** registros conciliados na campanha aérea **GeoSampa `ORTO_RGB_2020`**, sobre **`75,4486 km²`** efetivamente processados (**`4,9599%`** do município de São Paulo, em `304` blocos: `100%` dos `274` blocos `com_osm` + `30` blocos estratificados `sem_osm`).  
+> Como decisão explícita de escopo dentro do prazo sem campanha manual de rotulagem extensiva, não publicamos um total municipal único como "contagem exata" nem fabricamos estimativa sem referência cega (`status = aguardando_referencia_anotada` em `metrics.json` e `municipal_estimate.json`). Em vez disso, entregamos a concordância objetiva sobre todas as `661` feições OSM não-cobertas (`48,87%` para a `v5` neural; `39,79%` pós-CLIP), a triagem visual completa do cadastro OSM e toda a infraestrutura pronta e testada para auditoria e estimação estratificada (`audit.py` + `estimator.py`).
 
 ---
 
@@ -59,12 +59,12 @@
 
 | Variante | Propostas | Casamentos OSM (`661`) | Fora do OSM | Taxa OSM | Tempo de relógio (s) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| `v1_alinhado_eixos` | `340` | `1` | `339` | `0,15%` | `85,634` |
-| `v2_rotacionado` | `1.277` (`1277`) | `7` | `1.270` | `1,06%` | `192,968` |
-| `v3_rotacionado_subdividido` | `3.175` (`3175`) | `19` | `3.156` | `2,87%` | `193,49` |
-| `v5_neural_probe` | `8.154` (`8154`) | `323` | `7.831` | `48,87%` | `1401,812` |
-| `v5_neural_probe_clip_aprovado` | `3.310` (`3310`) | `263` | `3.047` | `39,79%` | `1512,292` |
-| `v5_neural_probe_clip_aprovado_ou_incerto` | `4.751` (`4751`) | `291` | `4.460` | `44,02%` | `1512,292` |
+| `v1` (eixos) | `340` | `1` | `339` | `0,15%` | `85,634` |
+| `v2` (rotacionado) | `1.277` | `7` | `1.270` | `1,06%` | `192,968` |
+| `v3` (+clubes) | `3.175` | `19` | `3.156` | `2,87%` | `193,49` |
+| `v5` (neural dev) | `8.154` | `323` | `7.831` | `48,87%` | `1401,812` |
+| `v5` + CLIP (aprovado) | `3.310` | `263` | `3.047` | `39,79%` | `1512,292` |
+| `v5` + CLIP (apr./inc.) | `4.751` | `291` | `4.460` | `44,02%` | `1512,292` |
 
    - Ganhos medidos na ablação:
      1. O retângulo mínimo rotacionado (`v2`) multiplicou por `7×` os casamentos com o OSM em relação à caixa alinhada aos eixos (`1 -> 7`), e a subdivisão de clubes contíguos (`v3`) levou a **`19`** (`19×` sobre `v1`).
@@ -87,6 +87,7 @@
 ## 4. Rastreabilidade ponta a ponta (da ortofoto à tabela)
 
 Exemplo verificado diretamente entre a imagem, o checkpoint e `outputs/courts.geojson`:
+
 - **Registro:** `SP_Q_07A21642` (`origem = osm_e_visual`, centroide WGS84 `(-46.73696, -23.61542)`).
 - **Aquisição (`batch_fetch.py`):** bloco `SP_019_087`, janela `600 m × 600 m` a `0,25 m/px` da campanha `GeoSampa ORTO_RGB_2020`.
 - **Proposta neural (`neural_detector.py` + `checkpoints/tennis_probe_v5.pt`):** polígono rotacionado detectado com `area_m2 = 798.79` e `confianca = 0.918`.
@@ -98,13 +99,13 @@ Exemplo verificado diretamente entre a imagem, o checkpoint e `outputs/courts.ge
 ## 5. Hipóteses diagnósticas e limitações
 
 - **Balanço precisão vs. revocação após a `v5`:** o salto de `2,87%` para `48,87%` de casamento sobre o OSM resolveu o gargalo crítico de revocação em quadras com piso cinza, cimento ou sob sombra parcial. Porém, a varredura densa aumentou o volume de propostas fora do OSM (`3.047` pós-CLIP), incluindo casos residuais como pistas de atletismo com linhas paralelas ou janelas `fallback` de `24 m × 24 m` quando a segmentação local por cor falha sob sombra intensa.
-- **Pendências para publicação do número municipal exato:** concluir a anotação cega de `referencia_auditoria.gpkg` nos `30` blocos reservados (habilitando `TP`, `FP`, `FN`, Precisão, Revocação, MAE por bloco, o Caso 4 de omissão na galeria e a estimativa municipal estratificada com IC 95% em `municipal_estimate.json`) e revisar os itens pendentes em `reviews.csv`.
+- **Restrição assumida de anotação manual:** sem `referencia_auditoria.gpkg` anotada manualmente no QGIS nos `30` blocos reservados nem revisão humana em `reviews.csv`, os indicadores `TP`, `FP`, `FN`, `MAE por bloco` e a projeção municipal estratificada com IC 95% permanecem travados em `aguardando_referencia_anotada` — preservando estritamente a separação entre contagem confirmada, candidatas automáticas e projeção estatística.
 - **Defasagem temporal:** `ORTO_RGB_2020` retrata São Paulo em 2020; construções ou coberturas posteriores não estão refletidas nesta campanha.
 
 ---
 
-## 6. Próximos passos prioritários
+## 6. Evolução técnica (com +1 semana de ciclo)
 
-1. Anotar `referencia_auditoria.gpkg` nos `30` blocos reservados e executar `sp_tennis_courts.audit` + `sp_tennis_courts.estimator`.
-2. Concluir a revisão humana dos itens priorizados em `outputs/reviews.csv` para consolidar o inventário confirmado.
-3. Substituir o *fallback* quadrado da `v5` por um regressor de caixas orientadas (*OBB*, ex.: YOLO-OBB ajustado nos blocos `dev` + `expansao_com_osm` exceto `auditoria`) para elevar ainda mais a precisão geométrica sem depender de segmentação local por cor.
+1. **Auditoria de campo e revisão priorizada:** executar a anotação cega nos `30` blocos exportados via `audit.py --preparar-anotacao` e revisar os itens priorizados no topo de `outputs/reviews.csv`, desbloqueando automaticamente `metrics.json`, o Caso 4 de omissão e `municipal_estimate.json` (Horvitz-Thompson + FPC).
+2. **Regressor de caixas orientadas (*OBB*):** substituir o *fallback* quadrado da `v5` por um detector orientado (ex.: YOLO-OBB ajustado nos blocos `dev` + `expansao_com_osm` exceto `auditoria`) para elevar ainda mais a precisão geométrica sem depender de segmentação local por cor.
+3. **Escala municipal integral:** estender `batch_fetch --split todos` para os `6.479` blocos do município (ou amostragem probabilística ampliada) mantendo o mesmo contrato `pixel -> EPSG:31983`.

@@ -206,8 +206,11 @@ def executar_auditoria(
             validos = validos[validos["split"] == "dev"].copy()
 
         for _, bloco in validos.head(max_evidencias).iterrows():
-            arq_tile = Path(str(bloco["arquivo_tile"]))
-            if not arq_tile.exists():
+            raw_arq = str(bloco.get("arquivo_tile") or "").strip()
+            if not raw_arq:
+                continue
+            arq_tile = Path(raw_arq)
+            if not arq_tile.is_file():
                 continue
             jbox = (
                 float(bloco["janela_minx"]),
@@ -236,7 +239,12 @@ def executar_auditoria(
         }
     else:
         ref = gpd.read_file(caminho_referencia).to_crs(crs_trabalho)
-        blocos_aud = cov[cov["tile_id"].isin(ref["tile_id"].unique())] if not cov.empty and "tile_id" in ref.columns else cov
+        if not cov.empty and "split" in cov.columns:
+            blocos_aud = cov[cov["split"] == "auditoria"].copy()
+        elif not cov.empty and "tile_id" in ref.columns:
+            blocos_aud = cov[cov["tile_id"].isin(ref["tile_id"].unique())].copy()
+        else:
+            blocos_aud = cov
         area_aud = blocos_aud.geometry.union_all() if not blocos_aud.empty else None
 
         def _recortar(gdf: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
@@ -245,6 +253,11 @@ def executar_auditoria(
             return gdf[gdf.geometry.centroid.within(area_aud)].copy()
 
         courts_conf = courts[courts["classe_final"] == "confirmada"] if not courts.empty else courts
+        courts_conf_e_cand = (
+            courts[courts["classe_final"].isin(["confirmada", "candidata"])]
+            if not courts.empty
+            else courts
+        )
         osm_nao_coberto = osm[osm["status_cobertura"] != "coberta_excluida"] if not osm.empty else osm
 
         relatorio = {
@@ -254,6 +267,9 @@ def executar_auditoria(
                 "osm_puro": avaliar_deteccoes(ref, _recortar(osm_nao_coberto), blocos_aud, iou_min, dist_max),
                 "detector_bruto": avaliar_deteccoes(ref, _recortar(det_brutas), blocos_aud, iou_min, dist_max),
                 "inventario_confirmado": avaliar_deteccoes(ref, _recortar(courts_conf), blocos_aud, iou_min, dist_max),
+                "inventario_confirmado_e_candidato": avaliar_deteccoes(
+                    ref, _recortar(courts_conf_e_cand), blocos_aud, iou_min, dist_max
+                ),
             },
             "evidencias_geradas": evidencias_geradas,
         }

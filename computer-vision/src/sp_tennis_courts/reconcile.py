@@ -2,16 +2,24 @@
 
 import argparse
 import csv
+import hashlib
 import json
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 import geopandas as gpd
-from shapely.geometry import Polygon
 
 from sp_tennis_courts.config import CAMINHO_CONFIG_PADRAO, PASTA_CV, carregar_definicoes
 from sp_tennis_courts.logging_utils import configurar_logger
+
+
+def gerar_court_id_estavel(geom: Any) -> str:
+    """Gera identificador deterministico a partir do centroide arredondado em EPSG:31983."""
+    centro = geom.centroid
+    chave = f"{centro.x:.1f}:{centro.y:.1f}"
+    resumo = hashlib.sha1(chave.encode("utf-8")).hexdigest()[:8].upper()
+    return f"SP_Q_{resumo}"
 
 
 def _mesma_quadra_fisica(
@@ -56,42 +64,55 @@ def _carregar_revisoes(caminho_reviews: Path) -> dict[str, tuple[str, str]]:
     return revisoes
 
 
-def _salvar_reviews_pendentes(
+def _mesclar_e_salvar_reviews(
     gdf_inventario: gpd.GeoDataFrame,
     caminho_reviews: Path,
+    revisoes_existentes: dict[str, tuple[str, str]],
 ) -> None:
-    """Gera ou preserva reviews.csv com candidatos priorizados para revisao."""
-    if caminho_reviews.exists():
-        return
-
+    """Mescla novos candidatos em reviews.csv preservando decisoes humanas existentes."""
     caminho_reviews.parent.mkdir(parents=True, exist_ok=True)
+    campos = [
+        "court_id",
+        "origem",
+        "classe_inicial",
+        "classe_revisada",
+        "motivo_revisao",
+        "tile_id",
+        "osm_id",
+        "confianca",
+    ]
+    linhas_saida: list[dict[str, Any]] = []
+    ids_presentes: set[str] = set()
+
+    for _, row in gdf_inventario.iterrows():
+        cid = str(row["court_id"])
+        rev = revisoes_existentes.get(cid)
+        precisa_revisao = (
+            rev is not None
+            or row["classe_inicial"] in {"incerta", "candidata"}
+            or row["origem"] in {"apenas_visual", "apenas_osm"}
+        )
+        if not precisa_revisao:
+            continue
+
+        ids_presentes.add(cid)
+        linhas_saida.append(
+            {
+                "court_id": cid,
+                "origem": row["origem"],
+                "classe_inicial": row["classe_inicial"],
+                "classe_revisada": rev[0] if rev is not None else "",
+                "motivo_revisao": rev[1] if rev is not None else "",
+                "tile_id": row.get("tile_id", ""),
+                "osm_id": row.get("osm_id", ""),
+                "confianca": row.get("confianca", ""),
+            }
+        )
+
     with caminho_reviews.open("w", encoding="utf-8", newline="") as f:
-        campos = [
-            "court_id",
-            "origem",
-            "classe_inicial",
-            "classe_revisada",
-            "motivo_revisao",
-            "tile_id",
-            "osm_id",
-            "confianca",
-        ]
         escritor = csv.DictWriter(f, fieldnames=campos)
         escritor.writeheader()
-        for _, row in gdf_inventario.iterrows():
-            if row["classe_inicial"] == "incerta" or row["origem"] in {"apenas_visual", "apenas_osm"}:
-                escritor.writerow(
-                    {
-                        "court_id": row["court_id"],
-                        "origem": row["origem"],
-                        "classe_inicial": row["classe_inicial"],
-                        "classe_revisada": "",
-                        "motivo_revisao": "",
-                        "tile_id": row.get("tile_id", ""),
-                        "osm_id": row.get("osm_id", ""),
-                        "confianca": row.get("confianca", ""),
-                    }
-                )
+        escritor.writerows(linhas_saida)
 
 
 def conciliar_e_deduplicar(
@@ -144,8 +165,11 @@ def conciliar_e_deduplicar(
             if status_osm == "coberta_excluida":
                 classe_ini = "excluida"
                 motivo = "conflito_osm_coberta"
-            else:
+            elif status_osm == "descoberta_provavel":
                 classe_ini = "confirmada"
+                motivo = "osm_descoberta_e_visual"
+            else:
+                classe_ini = "candidata"
                 motivo = f"osm_{status_osm}_e_visual"
             inventario.append(
                 {
@@ -160,8 +184,8 @@ def conciliar_e_deduplicar(
                 }
             )
         else:
-            classe_ini = "confirmada" if confianca >= 0.65 else "incerta"
-            motivo = "deteccao_visual_alta_confianca" if classe_ini == "confirmada" else "deteccao_visual_baixa_confianca"
+            classe_ini = "candidata" if confianca >= 0.65 else "incerta"
+            motivo = "deteccao_visual_nao_revisada" if classe_ini == "candidata" else "deteccao_visual_baixa_confianca"
             inventario.append(
                 {
                     "origem": "apenas_visual",
@@ -198,11 +222,18 @@ def conciliar_e_deduplicar(
 
     if inventario:
         gdf_inv = gpd.GeoDataFrame(inventario, geometry="geometry", crs=crs_trabalho)
-        # Ordenacao deterministica para gerar court_id estavel
         gdf_inv["_cx"] = gdf_inv.geometry.centroid.x.round(1)
         gdf_inv["_cy"] = gdf_inv.geometry.centroid.y.round(1)
         gdf_inv = gdf_inv.sort_values(["_cx", "_cy", "origem"]).drop(columns=["_cx", "_cy"]).reset_index(drop=True)
-        gdf_inv.insert(0, "court_id", [f"SP_Q_{i:04d}" for i in range(1, len(gdf_inv) + 1)])
+
+        ids_unicos: list[str] = []
+        vistos: dict[str, int] = {}
+        for geom in gdf_inv.geometry:
+            base_id = gerar_court_id_estavel(geom)
+            cont = vistos.get(base_id, 0) + 1
+            vistos[base_id] = cont
+            ids_unicos.append(base_id if cont == 1 else f"{base_id}_{cont}")
+        gdf_inv.insert(0, "court_id", ids_unicos)
     else:
         gdf_inv = gpd.GeoDataFrame(
             columns=["court_id", "origem", "classe_inicial", "motivo", "tile_id", "osm_id", "confianca", "area_m2", "geometry"],
@@ -228,7 +259,7 @@ def conciliar_e_deduplicar(
     gdf_inv["motivo"] = motivos_finais
 
     if caminho_reviews is not None:
-        _salvar_reviews_pendentes(gdf_inv, caminho_reviews)
+        _mesclar_e_salvar_reviews(gdf_inv, caminho_reviews, revisoes)
 
     resumo = {
         "deteccoes_visuais_brutas": int(len(gdf_visual)),

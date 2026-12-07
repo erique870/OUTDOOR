@@ -1,5 +1,5 @@
 {
-  "data_execucao_utc": "2026-12-07T13:47:37Z",
+  "data_execucao_utc": "2026-12-07T14:06:18Z",
   "escopo": "cobertura",
   "deteccoes_visuais_brutas": 75,
   "deteccoes_visuais_unicas": 75,
@@ -7,7 +7,8 @@
   "total_inventario": 129,
   "por_classe_final": {
     "incerta": 66,
-    "confirmada": 63
+    "candidata": 62,
+    "confirmada": 1
   },
   "por_origem": {
     "apenas_visual": 73,

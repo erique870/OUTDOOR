@@ -30,8 +30,9 @@ unidade_de_contagem:
 
 classes:
   validas:
-    - "confirmada"   # Marcacao de tenis visivel e area de jogo descoberta
-    - "incerta"      # Imagem insuficiente, sombra forte, oclusao parcial ou resolucao inconclusiva
+    - "confirmada"   # Confirmada por revisao humana ou tag explicita de area descoberta
+    - "candidata"    # Deteccao visual de alta confianca ainda nao revisada
+    - "incerta"      # Imagem insuficiente, sombra forte, oclusao parcial ou baixa confianca
     - "excluida"     # Negativo confirmado ou outra modalidade
   exclusoes_explicitas:
     - "quadra_coberta_mesmo_com_laterais_abertas"

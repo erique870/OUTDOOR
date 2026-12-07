@@ -101,3 +101,56 @@ def test_detectar_quadra_inclinada_45_graus(tmp_path: Path) -> None:
     assert det["tipo_piso"] == "quadra_rapida"
     assert 1.7 <= det["razao_aspecto"] <= 2.3
     assert 500.0 <= det["area_m2"] <= 800.0
+
+
+def test_detectar_duas_quadras_contiguas_em_clube(tmp_path: Path) -> None:
+    """Garante que duas quadras lado a lado com piso continuo sao subdivididas em 2 unidades."""
+    # Janela 600 m x 600 m a 0.5 m/px (1200 x 1200 px)
+    img = Image.new("RGB", (1200, 1200), (140, 140, 140))
+    desenho = ImageDraw.Draw(img)
+
+    # Bloco unico de 36 m x 36 m (72 px x 72 px) representando 2 quadras lado a lado (36 m x 18 m cada)
+    x0, y0 = 400, 400
+    desenho.rectangle([x0, y0, x0 + 72, y0 + 72], fill=(185, 85, 50))
+    # Linhas brancas da quadra superior (y0..y0+36) e da quadra inferior (y0+36..y0+72)
+    for dy in (0, 36):
+        desenho.rectangle([x0 + 8, y0 + dy + 6, x0 + 64, y0 + dy + 30], outline=(245, 245, 245), width=2)
+        desenho.line([x0 + 36, y0 + dy + 6, x0 + 36, y0 + dy + 30], fill=(245, 245, 245), width=2)
+
+    caminho_img = tmp_path / "clube_contiguo.png"
+    img.save(caminho_img, format="PNG")
+
+    deteccoes = detectar_candidatos_em_imagem(
+        caminho_imagem=caminho_img,
+        janela_bbox=(324950.0, 7389950.0, 325550.0, 7390550.0),
+        nucleo_bbox=(325000.0, 7390000.0, 325500.0, 7390500.0),
+        tile_id="SP_001_001",
+    )
+
+    assert len(deteccoes) == 2
+    centros_y = sorted(d["geometry"].centroid.y for d in deteccoes)
+    assert abs((centros_y[1] - centros_y[0]) - 18.0) < 3.0
+
+
+def test_detectar_quadra_saibro_sombreada(tmp_path: Path) -> None:
+    """Garante deteccao de quadra de saibro sob sombra leve (RGB mais escuro)."""
+    img = Image.new("RGB", (1200, 1200), (120, 120, 120))
+    desenho = ImageDraw.Draw(img)
+
+    x0, y0, x1, y1 = 400, 400, 472, 436
+    desenho.rectangle([x0, y0, x1, y1], fill=(88, 72, 58))
+    desenho.rectangle([x0 + 8, y0 + 6, x1 - 8, y1 - 6], outline=(220, 220, 220), width=2)
+    desenho.line([x0 + 36, y0 + 6, x0 + 36, y1 - 6], fill=(220, 220, 220), width=2)
+
+    caminho_img = tmp_path / "saibro_sombreado.png"
+    img.save(caminho_img, format="PNG")
+
+    deteccoes = detectar_candidatos_em_imagem(
+        caminho_imagem=caminho_img,
+        janela_bbox=(324950.0, 7389950.0, 325550.0, 7390550.0),
+        nucleo_bbox=(325000.0, 7390000.0, 325500.0, 7390500.0),
+        tile_id="SP_001_001",
+    )
+
+    assert len(deteccoes) == 1
+    assert deteccoes[0]["tipo_piso"] == "saibro"

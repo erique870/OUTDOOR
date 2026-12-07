@@ -31,7 +31,7 @@
   "modelo_verificador_clip": {
     "fonte": "Hugging Face Hub (zero-shot)",
     "modelo_id": "openai/clip-vit-base-patch32",
-    "data_execucao_utc": "2026-12-07T18:36:36Z",
+    "data_execucao_utc": "2026-12-07T21:48:36Z",
     "prompts": {
       "quadra_tenis_descoberta": "satellite aerial view of an outdoor uncovered tennis court with white court lines and net",
       "telhado_ou_edificio": "satellite aerial view of a red ceramic roof, building rooftop or house",

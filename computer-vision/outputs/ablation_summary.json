@@ -1,5 +1,5 @@
 {
-  "data_execucao_utc": "2026-12-07T18:45:10Z",
+  "data_execucao_utc": "2026-12-07T22:28:10Z",
   "nota_metodologica": "Concordancia medida contra candidatos OSM nao cobertos no recorte; nao substitui auditoria cega para medir omissoes fora do OSM.",
   "blocos_avaliados": 304,
   "variantes": {
@@ -10,7 +10,7 @@
       "omissoes_sobre_osm": 660,
       "propostas_fora_osm": 339,
       "taxa_casamento_osm": 0.0015,
-      "tempo_relogio_s": 84.978
+      "tempo_relogio_s": 85.634
     },
     "v2_rotacionado": {
       "total_osm_recorte": 661,
@@ -19,7 +19,7 @@
       "omissoes_sobre_osm": 654,
       "propostas_fora_osm": 1270,
       "taxa_casamento_osm": 0.0106,
-      "tempo_relogio_s": 189.319
+      "tempo_relogio_s": 192.968
     },
     "v3_rotacionado_subdividido": {
       "total_osm_recorte": 661,
@@ -28,26 +28,35 @@
       "omissoes_sobre_osm": 642,
       "propostas_fora_osm": 3156,
       "taxa_casamento_osm": 0.0287,
-      "tempo_relogio_s": 190.584
+      "tempo_relogio_s": 193.49
     },
-    "v4_rotacionado_subdividido_clip_aprovado": {
+    "v5_neural_probe": {
       "total_osm_recorte": 661,
-      "total_propostas": 139,
-      "casamentos_osm": 16,
-      "omissoes_sobre_osm": 645,
-      "propostas_fora_osm": 123,
-      "taxa_casamento_osm": 0.0242,
-      "tempo_relogio_s": 239.891,
-      "reducao_propostas_vs_v3_pct": 95.62
+      "total_propostas": 8154,
+      "casamentos_osm": 323,
+      "omissoes_sobre_osm": 338,
+      "propostas_fora_osm": 7831,
+      "taxa_casamento_osm": 0.4887,
+      "tempo_relogio_s": 1401.812
     },
-    "v4_rotacionado_subdividido_clip_aprovado_ou_incerto": {
+    "v5_neural_probe_clip_aprovado": {
       "total_osm_recorte": 661,
-      "total_propostas": 241,
-      "casamentos_osm": 17,
-      "omissoes_sobre_osm": 644,
-      "propostas_fora_osm": 224,
-      "taxa_casamento_osm": 0.0257,
-      "tempo_relogio_s": 239.891
+      "total_propostas": 3310,
+      "casamentos_osm": 263,
+      "omissoes_sobre_osm": 398,
+      "propostas_fora_osm": 3047,
+      "taxa_casamento_osm": 0.3979,
+      "tempo_relogio_s": 1512.292,
+      "reducao_propostas_vs_v5_pct": 59.41
+    },
+    "v5_neural_probe_clip_aprovado_ou_incerto": {
+      "total_osm_recorte": 661,
+      "total_propostas": 4751,
+      "casamentos_osm": 291,
+      "omissoes_sobre_osm": 370,
+      "propostas_fora_osm": 4460,
+      "taxa_casamento_osm": 0.4402,
+      "tempo_relogio_s": 1512.292
     }
   }
 }

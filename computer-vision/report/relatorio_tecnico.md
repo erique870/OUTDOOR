@@ -8,8 +8,8 @@
 ## 1. Resposta à pergunta (estágio atual)
 
 > **Formulação oficial com base apenas no que foi medido até aqui:**  
-> Identificamos **`1`** quadra confirmada por tag explícita, **`12`** candidatas visuais aprovadas pelo verificador CLIP (ainda sem revisão humana) e **`77`** casos incertos — além de **`494`** propostas visuais descartadas pelo CLIP como `excluida` — totalizando **`584`** registros conciliados na campanha aérea **GeoSampa `ORTO_RGB_2020`**, sobre **`14,6172 km²`** efetivamente processados (**`0,9609%`** do município de São Paulo, em `60` blocos estratificados).  
-> O **total municipal exato** ainda não é publicado neste estágio porque falta concluir a revisão humana dos `90` casos pendentes em `reviews.csv`, finalizar a anotação cega de referência (`referencia_auditoria.gpkg`) para medir omissões (`FN`), precisão e revocação, e expandir a cobertura / estimativa estratificada para o restante do município.
+> Identificamos **`8`** quadras confirmadas por tag explícita no OSM, **`99`** candidatas visuais aprovadas pelo verificador CLIP (ainda sem revisão humana) e **`778`** casos incertos (incluindo **`469`** feições `apenas_osm` aprovadas visualmente pelo CLIP aguardando confirmação humana) — além de **`2.932`** propostas visuais descartadas pelo CLIP como `excluida` — totalizando **`3.817`** registros conciliados na campanha aérea **GeoSampa `ORTO_RGB_2020`**, sobre **`75,4486 km²`** efetivamente processados (**`4,9599%`** do município de São Paulo, em `304` blocos: `100%` dos `274` blocos `com_osm` + `30` blocos estratificados `sem_osm`).  
+> O **total municipal exato** ainda não é publicado neste estágio porque falta concluir a anotação cega de referência (`referencia_auditoria.gpkg`) para medir omissões (`FN`), precisão e revocação e liberar o estimador estratificado em `outputs/municipal_estimate.json`, além de concluir a revisão humana dos itens pendentes em `outputs/reviews.csv`.
 
 ---
 
@@ -33,51 +33,76 @@
 
 2. **Grade municipal e splits estratificados:**
    - Grade: **`6.479`** blocos (`274` com candidato OSM e `6.205` sem candidato OSM), cobrindo exatamente **`1.521,1739 km²`**.
-   - Splits (semente `42`): `15 dev_com_osm`, `15 dev_sem_osm`, `15 auditoria_com_osm` e `15 auditoria_sem_osm` (**`60`** blocos), com **`0`** pares vizinhos entre `dev` e `auditoria`.
+   - Splits (semente `42`): `15 dev_com_osm`, `15 dev_sem_osm`, `15 auditoria_com_osm` e `15 auditoria_sem_osm` (`60` blocos iniciais), com **`0`** pares vizinhos entre `dev` e `auditoria`.
 
 3. **Piloto GeoSampa WMS (`250 m × 250 m` @ `0,25 m/px`):**
    - `3/3` imagens válidas, tamanho médio de **`1,9716 MB`** e latência média de **`0,655 s`**.
 
-4. **Processamento em lote e inventário conciliado nos `60` blocos (`600 m × 600 m` @ `0,25 m/px`):**
-   - Cobertura (`outputs/coverage_summary.json`): **`60/60`** blocos válidos (`baixado: 60` na execução oficial de `2026-12-07T15:42:43Z`), totalizando **`14,6172 km²`** (**`0,9609%`** de São Paulo).
-   - Detector geométrico-visual rotacionado com subdivisão de clusters (`outputs/detector_summary.json`): **`529`** detecções brutas (`452` `saibro`, `77` `quadra_rapida`).
-   - Inventário conciliado e filtrado (`outputs/inventory_summary.json` / `outputs/courts.geojson`): **`584`** registros (`1` `confirmada`, `12` `candidata`, `77` `incerta`, `494` `excluida`; origens: `528` `apenas_visual`, `55` `apenas_osm` e `1` `osm_e_visual`, sobre `56` candidatos OSM não cobertos no recorte), restando `90` registros na fila priorizada de `outputs/reviews.csv`.
+4. **Expansão de cobertura e inventário nos `304` blocos (`splits` + `100%` dos `274` blocos `com_osm`):**
+   - Cobertura (`outputs/coverage_summary.json`): **`304/304`** blocos válidos (`baixado: 244`, `em_cache: 60`), totalizando **`75,4486 km²`** (**`4,9599%`** de São Paulo) e cobrindo todos os **`661`** candidatos OSM não cobertos do município.
+   - Detector geométrico-visual rotacionado com subdivisão de clubes (`outputs/detector_summary.json`): **`3.175`** detecções brutas (`2.428` `saibro`, `747` `quadra_rapida`).
+   - Inventário conciliado e filtrado (`outputs/inventory_summary.json` / `outputs/courts.geojson`): **`3.817`** registros (`8` `confirmada`, `99` `candidata`, `778` `incerta`, `2.932` `excluida`; origens: `3.156` `apenas_visual`, `642` `apenas_osm` e `19` `osm_e_visual`).
+
+![Mapa de cobertura municipal e amostragem estratificada](figuras/mapa_cobertura_sp.png)
 
 5. **Verificador visual zero-shot CLIP (`openai/clip-vit-base-patch32` em CPU, `outputs/verifier_summary.json`):**
-   - Avaliou todos os **`584`** recortes candidatos em **`7,626 s`** de tempo de relógio (`~13 ms/recorte`).
-   - Veredictos globais: **`505`** `rejeitado_visual`, **`55`** `aprovado_visual` e **`24`** `incerto_visual`.
-   - Classes preditas: **`468`** `telhado_ou_edificio`, **`58`** `quadra_tenis_descoberta`, **`33`** `vegetacao_ou_rua`, **`14`** `quadra_coberta` e **`11`** `outro_esporte`.
-   - Entre os `529` candidatos visuais (`apenas_visual` + `osm_e_visual`): **`494`** rejeitados, **`18`** incertos e **`17`** aprovados.
-   - Entre os `55` candidatos `apenas_osm` (a maioria sem tag `covered` no OSM): **`38`** aprovados pelo CLIP como `quadra_tenis_descoberta`, **`11`** rejeitados e **`6`** incertos — evidência direta de que a via visual zero-shot consegue triar a cobertura desconhecida do cadastro.
+   - Avaliou todos os **`3.817`** recortes candidatos em **`49,307 s`** de tempo de relógio (`~12,9 ms/recorte`).
+   - Veredictos globais: **`3.046`** `rejeitado_visual`, **`608`** `aprovado_visual` e **`163`** `incerto_visual`.
+   - Classes preditas: **`2.548`** `telhado_ou_edificio`, **`637`** `quadra_tenis_descoberta`, **`355`** `vegetacao_ou_rua`, **`161`** `quadra_coberta` e **`116`** `outro_esporte`.
+   - Entre as `3.175` propostas visuais (`apenas_visual` + `osm_e_visual`): **`2.934`** rejeitadas, **`139`** aprovadas e **`102`** incertas.
+   - Entre os `642` candidatos `apenas_osm` (praticamente todo o cadastro OSM de SP sem tag de cobertura): **`469`** aprovados pelo CLIP como `quadra_tenis_descoberta` (`73,1%`), **`112`** rejeitados (`17,4%`) e **`61`** incertos (`9,5%`).
 
-6. **Ablação automática de concordância contra o OSM (`outputs/ablation_summary.json`, `60` blocos):**
+![Distribuicao de classes e veredictos do CLIP](figuras/distribuicao_clip.png)
 
-| Variante | Propostas | Casamentos OSM (`56`) | Fora do OSM | Taxa OSM | Tempo de relógio (s) |
+6. **Ablação automática de concordância contra o OSM (`outputs/ablation_summary.json`, `304` blocos / `661` feições OSM):**
+
+| Variante | Propostas | Casamentos OSM (`661`) | Fora do OSM | Taxa OSM | Tempo de relógio (s) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| `v1_alinhado_eixos` | `50` | `0` | `50` | `0,0%` | `18,097` |
-| `v2_rotacionado` | `227` | `1` | `226` | `1,79%` | `33,014` |
-| `v3_rotacionado_subdividido` | `529` | `1` | `528` | `1,79%` | `33,133` |
-| `v4_rotacionado_subdividido_clip_aprovado` | `17` | `1` | `16` | `1,79%` | `40,759` |
-| `v4_rotacionado_subdividido_clip_aprovado_ou_incerto` | `35` | `1` | `34` | `1,79%` | `40,759` |
+| `v1_alinhado_eixos` | `340` | `1` | `339` | `0,15%` | `84,978` |
+| `v2_rotacionado` | `1.277` (`1277`) | `7` | `1.270` | `1,06%` | `189,319` |
+| `v3_rotacionado_subdividido` | `3.175` (`3175`) | `19` | `3.156` | `2,87%` | `190,584` |
+| `v4_rotacionado_subdividido_clip_aprovado` | `139` | `16` | `123` | `2,42%` | `239,891` |
+| `v4_rotacionado_subdividido_clip_aprovado_ou_incerto` | `241` | `17` | `224` | `2,57%` | `239,891` |
 
-   - Ganho medido de filtragem: o CLIP reduziu as propostas visuais de `529` para `17` (**`96,79%`** de redução em `v4_rotacionado_subdividido_clip_aprovado`), preservando o casamento OSM e mantendo o custo de inferência em `7,626 s`.
+   - Ganhos medidos na ablação:
+     1. O retângulo mínimo rotacionado (`v2`) multiplicou por `7×` os casamentos com o OSM em relação à caixa alinhada aos eixos (`1 -> 7`).
+     2. A subdivisão de clubes contíguos e tolerância à sombra (`v3`) elevou os casamentos de `7` para **`19`** (`19×` sobre `v1`, com apenas `1,3 s` adicionais de processamento).
+     3. O filtro zero-shot CLIP (`v4`) reduziu o volume de propostas de `3.175` para **`139`** (**`95,62%`** de redução em `v4_rotacionado_subdividido_clip_aprovado`), revelando ainda **`123`** candidatas aprovadas **fora do cadastro OSM**.
 
-7. **Auditoria (`outputs/metrics.json`):**
-   - `status = aguardando_referencia_anotada`, com **`4`** evidências visuais geradas exclusivamente em blocos `dev` (`SP_007_091`, `SP_010_124`, `SP_017_053`, `SP_018_071`), preservando a anotação cega dos 30 blocos de `auditoria`.
+![Ablacao das variantes do detector e filtragem CLIP](figuras/ablacao_detector.png)
 
-### 3.2 Hipóteses diagnósticas (não medidas diretamente)
-- **Baixa revocação do propositor heurístico sobre o OSM (`1/56` na versão atual):** enquanto o CLIP resolveu com alta eficiência a precisão da triagem (identificando `468` telhados/edifícios entre os falsos positivos e aprovando `38/55` quadras do OSM quando recortadas pelo polígono cadastrado), o propositor baseado em limiares RGB continua perdendo quase todas as quadras reais. A hipótese principal é que o relaxamento dos limiares RGB na v3 fundiu pisos de saibro/quadra com solo exposto, calçadas ou telhados adjacentes em componentes irregulares descartados pelos filtros de área/solidez, além de deixar de fora quadras de cimento cinza ou parcialmente sombreadas. Essa hipótese deve ser quantificada na auditoria cega com `referencia_auditoria.gpkg`.
+7. **Auditoria, galeria curada e estimador (`outputs/metrics.json` e `outputs/municipal_estimate.json`):**
+   - `status = aguardando_referencia_anotada`, preservando a anotação cega dos `30` blocos de `auditoria` (incluindo os `15` `sem_osm` e `15` `com_osm`).
+   - Estimador estratificado (`sp_tennis_courts.estimator`) pronto e validado sobre os estratos `com_osm` ($N_1 = 274$) e `sem_osm` ($N_2 = 6.205$, total $N = 6.479$) com Correção de População Finita e bootstrap estratificado.
+   - Evidências curadas geradas fora do split `auditoria`:
 
-### 3.3 Extrapolações de custo computacional (projeções)
-- A partir das taxas médias observadas no lote de `60` blocos (`~4,8 s` de tempo de relógio total de download + detecção e `~11,4 MB` em disco por bloco de `600 m × 600 m`), **estima-se por extrapolação linear** que:
-  - Processar todos os `274` blocos com OSM levaria ~`22 min` e ~`3,1 GB`;
-  - Processar todos os `6.479` blocos do município levaria ~`8,6 h` e ~`74 GB`.
+| Caso 1: Acerto fora do OSM | Caso 2: Confusão filtrada pelo CLIP | Caso 3: Quadras adjacentes preservadas |
+| :---: | :---: | :---: |
+| ![Caso 1](evidencias/caso_1_acerto_fora_osm.png) | ![Caso 2](evidencias/caso_2_confusao_filtrada_clip.png) | ![Caso 3](evidencias/caso_3_quadras_adjacentes_clube.png) |
 
 ---
 
-## 4. Limitações e próximos passos
+## 4. Rastreabilidade ponta a ponta (da ortofoto à tabela)
 
-1. **Anotação cega e auditoria:** anotar manualmente no QGIS os `30` blocos exportados em `blocos_para_anotacao_cega.gpkg` para gerar `referencia_auditoria.gpkg` e rodar `python -m sp_tennis_courts.audit`, obtendo TP, FP, FN, Precisão, Revocação e MAE por bloco.
-2. **Revisão humana da fila filtrada (`90` itens):** concluir `reviews.csv` priorizado pelo CLIP (`17` `aprovado_visual` + `18` `incerto_visual` visuais + `55` `apenas_osm`) e publicar estimativa municipal estratificada com intervalo de confiança.
-3. **Evolução do propositor de candidatos:** substituir a segmentação por cor RGB por um detector de objetos orientado pré-treinado ou ajustado nos `30` blocos `dev` (ex.: YOLO-OBB / DOTA ou open-vocabulary), mantendo o mesmo contrato `pixel -> EPSG:31983` e a mesma auditoria independente.
-4. **Defasagem temporal:** `ORTO_RGB_2020` retrata a cidade em 2020; alterações posteriores não estão refletidas nesta campanha.
+Exemplo verificado diretamente entre a imagem, os arquivos intermediários e `outputs/courts.geojson`:
+- **Registro:** `SP_Q_E14FFB8F` (`origem = osm_e_visual`, centroide WGS84 `(-46.66023, -23.59810)`).
+- **Aquisição (`batch_fetch.py`):** bloco `SP_035_091`, janela `600 m × 600 m` a `0,25 m/px` da campanha `GeoSampa ORTO_RGB_2020`.
+- **Proposta visual (`detector.py`):** polígono rotacionado detectado com `area_m2 = 793.1` e `confianca = 0.707`.
+- **Conciliação (`reconcile.py`):** casado espacialmente com o polígono OSM `way/1465223049` (cuja tag de cobertura era desconhecida), recebendo `court_id` determinístico `SP_Q_E14FFB8F` e `classe_inicial = candidata`.
+- **Verificação zero-shot (`verifier.py`):** recorte avaliado pelo `openai/clip-vit-base-patch32` como `quadra_tenis_descoberta` com `prob_tenis_clip = 0.9934` (`veredicto_clip = aprovado_visual`), mantendo `classe_final = candidata` e ordenando o item no topo da fila humana em `outputs/reviews.csv`.
+
+---
+
+## 5. Hipóteses diagnósticas e limitações
+
+- **Gargalo principal do estudo:** embora o CLIP tenha resolvido com precisão a triagem de falsos positivos (identificando `2.548` telhados/edifícios e filtrando `95,62%` das propostas brutas), a revocação do propositor heurístico baseado em cor RGB continua baixa sobre o cadastro OSM (`19/661 = 2,87%`). A hipótese diagnóstica é que pisos acinzentados/cimento, quadras sob copa de árvores e fusão com solo exposto ao relaxar limiares RGB continuam escapando ao propositor por cor — ao contrário de quando o recorte vem do polígono OSM, em que o CLIP reconhece `73,1%` (`469/642`).
+- **Pendências para publicação do número municipal exato:** concluir a anotação cega de `referencia_auditoria.gpkg` nos `30` blocos reservados (habilitando `TP`, `FP`, `FN`, Precisão, Revocação, MAE por bloco, o Caso 4 de omissão na galeria e a estimativa municipal estratificada com IC 95% em `municipal_estimate.json`) e revisar os itens pendentes em `reviews.csv`.
+- **Defasagem temporal:** `ORTO_RGB_2020` retrata São Paulo em 2020; construções ou coberturas posteriores não estão refletidas nesta campanha.
+
+---
+
+## 6. Próximos passos prioritários
+
+1. Anotar `referencia_auditoria.gpkg` nos `30` blocos reservados e executar `sp_tennis_courts.audit` + `sp_tennis_courts.estimator`.
+2. Substituir o propositor heurístico por um detector de objetos orientado pré-treinado/ajustado nos `30` blocos `dev` (ex.: YOLO-OBB / DOTA), mantendo o mesmo contrato `pixel -> EPSG:31983` e a mesma auditoria independente.
+3. Concluir a revisão humana dos itens filtrados em `outputs/reviews.csv` para consolidar o inventário confirmado.

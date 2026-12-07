@@ -25,6 +25,8 @@ flowchart LR
     Conciliacao --> Verificador["Verificador zero-shot CLIP (verifier.py)"]
     Verificador --> Auditoria["Auditoria 1-a-1 + Evidencias (audit.py)"]
     Verificador --> Ablacao["Benchmark e ablacao v1-v4 (benchmark.py)"]
+    Auditoria --> Estimador["Estimador estratificado + IC95% (estimator.py)"]
+    Estimador --> Figuras["Mapa e graficos reproduziveis (plots.py)"]
 ```
 
 > **Nota sobre `checkpoints/` e pesos pré-treinados:** o propositor geométrico-visual (`detector.py`) é determinístico (sem pesos treinados localmente), enquanto o verificador (`verifier.py`) utiliza em CPU o modelo pré-treinado zero-shot `openai/clip-vit-base-patch32` (Hugging Face Hub, registrado em `data/manifest.json`), motivo pelo qual `computer-vision/checkpoints/` permanece apenas com `.gitkeep`. O mesmo contrato (`pixel -> EPSG:31983`) suporta a substituição futura por um detector supervisionado ajustado localmente.
@@ -52,7 +54,9 @@ flowchart LR
 │   │   ├── reconcile.py            # Conciliacao OSM + visual e deduplicacao
 │   │   ├── verifier.py             # Verificador zero-shot CLIP em CPU e priorizacao de revisao
 │   │   ├── benchmark.py            # Benchmark contra OSM e ablacao v1..v4
-│   │   ├── audit.py                # Auditoria 1-a-1, metricas e evidencias visuais
+│   │   ├── audit.py                # Auditoria 1-a-1, metricas e galeria de evidencias visuais
+│   │   ├── estimator.py            # Estimador estratificado municipal (Horvitz-Thompson + bootstrap)
+│   │   ├── plots.py                # Geracao reproduzivel de mapa de cobertura e graficos
 │   │   └── cli.py                  # Ponto de entrada unico do pipeline (--dry-run / --demo)
 │   ├── outputs/                    # Inventário final, resumos e métricas
 │   ├── logs/                       # Rastros de execução com timestamp UTC
@@ -86,12 +90,14 @@ uv run --frozen python -m sp_tennis_courts.osm_baseline
 uv run --frozen python -m sp_tennis_courts.imagery --piloto
 uv run --frozen python -m sp_tennis_courts.grid
 uv run --frozen python -m sp_tennis_courts.splits
-uv run --frozen python -m sp_tennis_courts.batch_fetch --split splits
+uv run --frozen python -m sp_tennis_courts.batch_fetch --split splits_e_com_osm --workers 4
 uv run --frozen python -m sp_tennis_courts.detector
 uv run --frozen python -m sp_tennis_courts.reconcile
 uv run --frozen python -m sp_tennis_courts.verifier
 uv run --frozen python -m sp_tennis_courts.benchmark
 uv run --frozen python -m sp_tennis_courts.audit
+uv run --frozen python -m sp_tennis_courts.estimator
+uv run --frozen python -m sp_tennis_courts.plots
 ```
 
 ## Demo Guide

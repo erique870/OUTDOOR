@@ -1,11 +1,11 @@
 {
-  "data_execucao_utc": "2026-12-07T13:47:40Z",
+  "data_execucao_utc": "2026-12-07T14:08:13Z",
   "status": "aguardando_referencia_anotada",
-  "observacao": "Arquivo referencia_auditoria.gpkg nao encontrado; geradas apenas evidencias visuais dos blocos processados.",
+  "observacao": "Arquivo referencia_auditoria.gpkg nao encontrado; geradas apenas evidencias visuais em blocos dev para preservar a anotacao cega da auditoria.",
   "evidencias_geradas": [
     "computer-vision/report/evidencias/evidencia_SP_007_091.png",
     "computer-vision/report/evidencias/evidencia_SP_010_124.png",
-    "computer-vision/report/evidencias/evidencia_SP_015_087.png",
-    "computer-vision/report/evidencias/evidencia_SP_017_053.png"
+    "computer-vision/report/evidencias/evidencia_SP_017_053.png",
+    "computer-vision/report/evidencias/evidencia_SP_018_071.png"
   ]
 }

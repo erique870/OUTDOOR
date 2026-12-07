@@ -140,14 +140,39 @@ def gerar_evidencia_bloco(
 
         if gdf_pred is not None and not gdf_pred.empty:
             for _, row in gdf_pred.iterrows():
-                classe = str(row.get("classe_final", row.get("classe_inicial", "confirmada")))
-                cor = (0, 230, 80) if classe == "confirmada" else (255, 200, 0) if classe == "incerta" else (230, 50, 50)
+                classe = str(row.get("classe_final", row.get("classe_inicial", "candidata")))
+                if classe == "confirmada":
+                    cor = (0, 230, 80)
+                elif classe == "candidata":
+                    cor = (255, 165, 0)
+                elif classe == "incerta":
+                    cor = (255, 220, 0)
+                else:
+                    cor = (230, 50, 50)
                 px1, py1, px2, py2 = _mapa_para_pixel_bbox(row["geometry"], janela_bbox, largura_px, altura_px)
                 desenho.rectangle([px1, py1, px2, py2], outline=cor, width=3)
 
         destino_png.parent.mkdir(parents=True, exist_ok=True)
         rgb.save(destino_png, format="PNG")
     return destino_png
+
+
+def preparar_blocos_para_anotacao(
+    caminho_coverage: Path = PASTA_CV / "outputs/coverage.gpkg",
+    destino_gpkg: Path = PASTA_CV / "data/interim/blocos_para_anotacao_cega.gpkg",
+) -> int:
+    """Exporta os blocos do split auditoria sem predicoes para anotacao cega no QGIS."""
+    cov = gpd.read_file(caminho_coverage)
+    if "split" in cov.columns:
+        blocos_aud = cov[cov["split"] == "auditoria"].copy()
+    else:
+        blocos_aud = cov.copy()
+
+    colunas = [c for c in ["tile_id", "estrato", "arquivo_tile", "geometry"] if c in blocos_aud.columns]
+    blocos_limpos = blocos_aud[colunas].reset_index(drop=True)
+    destino_gpkg.parent.mkdir(parents=True, exist_ok=True)
+    blocos_limpos.to_file(destino_gpkg, driver="GPKG")
+    return int(len(blocos_limpos))
 
 
 def executar_auditoria(
@@ -172,10 +197,15 @@ def executar_auditoria(
     det_brutas = gpd.read_file(caminho_deteccoes).to_crs(crs_trabalho) if caminho_deteccoes.exists() else gpd.GeoDataFrame()
     osm = gpd.read_file(caminho_osm).to_crs(crs_trabalho) if caminho_osm.exists() else gpd.GeoDataFrame()
 
+    tem_referencia = caminho_referencia.exists()
     evidencias_geradas: list[str] = []
     if not cov.empty:
-        validos = cov[cov["status_cobertura"].isin(["baixado", "em_cache"])].head(max_evidencias)
-        for _, bloco in validos.iterrows():
+        validos = cov[cov["status_cobertura"].isin(["baixado", "em_cache"])].copy()
+        # Protege anotacao cega: antes de existir referencia, gera evidencias apenas de blocos dev
+        if not tem_referencia and "split" in validos.columns:
+            validos = validos[validos["split"] == "dev"].copy()
+
+        for _, bloco in validos.head(max_evidencias).iterrows():
             arq_tile = Path(str(bloco["arquivo_tile"]))
             if not arq_tile.exists():
                 continue
@@ -194,13 +224,13 @@ def executar_auditoria(
             gerar_evidencia_bloco(arq_tile, jbox, destino_ev, gdf_pred=preds_bloco)
             evidencias_geradas.append(str(destino_ev))
 
-    if not caminho_referencia.exists():
+    if not tem_referencia:
         relatorio = {
             "data_execucao_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "status": "aguardando_referencia_anotada",
             "observacao": (
                 "Arquivo referencia_auditoria.gpkg nao encontrado; geradas apenas evidencias visuais "
-                "dos blocos processados."
+                "em blocos dev para preservar a anotacao cega da auditoria."
             ),
             "evidencias_geradas": evidencias_geradas,
         }
@@ -233,9 +263,22 @@ def executar_auditoria(
     return relatorio
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     """Ponto de entrada CLI para auditoria independente e geracao de evidencias."""
+    parser = argparse.ArgumentParser(description="Auditoria independente e geracao de evidencias.")
+    parser.add_argument(
+        "--preparar-anotacao",
+        action="store_true",
+        help="Exporta os blocos de auditoria limpos para anotacao cega no QGIS.",
+    )
+    args = parser.parse_args(argv)
+
     logger, _ = configurar_logger(nome="sp_tennis_courts.audit")
+    if args.preparar_anotacao:
+        total = preparar_blocos_para_anotacao()
+        logger.info("Exportados %d blocos de auditoria limpos para anotacao cega.", total)
+        return 0
+
     logger.info("Executando auditoria e geracao de evidencias visuais...")
     relatorio = executar_auditoria()
     logger.info(

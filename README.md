@@ -19,13 +19,17 @@ flowchart LR
     Grade --> Splits["Splits dev vs auditoria (splits.py)"]
     GeoSampa["GeoSampa WMS ORTO_RGB_2020"] --> Lote["Download em lotes (batch_fetch.py)"]
     Splits --> Lote
-    Lote --> Detector["Detector geometrico-visual (detector.py)"]
+    Lote --> Detector["Detector rotacionado + cluster (detector.py)"]
     Detector --> Conciliacao["Conciliacao + IDs estaveis (reconcile.py)"]
     OSM --> Conciliacao
-    Conciliacao --> Auditoria["Auditoria 1-a-1 + Evidencias (audit.py)"]
+    Conciliacao --> Verificador["Verificador zero-shot CLIP (verifier.py)"]
+    Verificador --> Auditoria["Auditoria 1-a-1 + Evidencias (audit.py)"]
+    Verificador --> Ablacao["Benchmark e ablacao v1-v4 (benchmark.py)"]
+    Auditoria --> Estimador["Estimador estratificado + IC95% (estimator.py)"]
+    Estimador --> Figuras["Mapa e graficos reproduziveis (plots.py)"]
 ```
 
-> **Nota sobre `checkpoints/`:** o detector atual é **geométrico-visual determinístico** (sem pesos neurais treinados), motivo pelo qual `computer-vision/checkpoints/` permanece apenas com `.gitkeep`. O mesmo contrato (`pixel -> EPSG:31983`) suporta a substituição futura por um detector supervisionado.
+> **Nota sobre `checkpoints/` e pesos pré-treinados:** o propositor geométrico-visual (`detector.py`) é determinístico (sem pesos treinados localmente), enquanto o verificador (`verifier.py`) utiliza em CPU o modelo pré-treinado zero-shot `openai/clip-vit-base-patch32` (Hugging Face Hub, registrado em `data/manifest.json`), motivo pelo qual `computer-vision/checkpoints/` permanece apenas com `.gitkeep`. O mesmo contrato (`pixel -> EPSG:31983`) suporta a substituição futura por um detector supervisionado ajustado localmente.
 
 ```text
 ├── computer-vision/
@@ -46,10 +50,14 @@ flowchart LR
 │   │   ├── grid.py                 # Grade municipal (núcleo 500 m + sobreposição 50 m)
 │   │   ├── splits.py               # Splits estratificados (dev vs. auditoria)
 │   │   ├── batch_fetch.py          # Download em lotes com retomada e cobertura
-│   │   ├── detector.py             # Detector geométrico-visual e georreferenciamento
-│   │   ├── reconcile.py            # Conciliação OSM + visual e deduplicação
-│   │   ├── audit.py                # Auditoria 1-a-1, métricas e evidências visuais
-│   │   └── cli.py                  # Ponto de entrada único do pipeline (--dry-run / --demo)
+│   │   ├── detector.py             # Detector geometrico-visual rotacionado e georreferenciamento
+│   │   ├── reconcile.py            # Conciliacao OSM + visual e deduplicacao
+│   │   ├── verifier.py             # Verificador zero-shot CLIP em CPU e priorizacao de revisao
+│   │   ├── benchmark.py            # Benchmark contra OSM e ablacao v1..v4
+│   │   ├── audit.py                # Auditoria 1-a-1, metricas e galeria de evidencias visuais
+│   │   ├── estimator.py            # Estimador estratificado municipal (Horvitz-Thompson + bootstrap)
+│   │   ├── plots.py                # Geracao reproduzivel de mapa de cobertura e graficos
+│   │   └── cli.py                  # Ponto de entrada unico do pipeline (--dry-run / --demo)
 │   ├── outputs/                    # Inventário final, resumos e métricas
 │   ├── logs/                       # Rastros de execução com timestamp UTC
 │   ├── checkpoints/                # Pesos/checkpoints de modelos quando aplicável
@@ -75,17 +83,21 @@ uv sync --frozen
 uv run --frozen pytest -v
 ```
 
-### Pipeline completo (aquisição, grade, detecção, conciliação e auditoria)
+### Pipeline completo (aquisição, grade, detecção, conciliação, verificação e auditoria)
 ```bash
 uv run --frozen python -m sp_tennis_courts.boundary
 uv run --frozen python -m sp_tennis_courts.osm_baseline
 uv run --frozen python -m sp_tennis_courts.imagery --piloto
 uv run --frozen python -m sp_tennis_courts.grid
 uv run --frozen python -m sp_tennis_courts.splits
-uv run --frozen python -m sp_tennis_courts.batch_fetch --split splits
+uv run --frozen python -m sp_tennis_courts.batch_fetch --split splits_e_com_osm --workers 4
 uv run --frozen python -m sp_tennis_courts.detector
 uv run --frozen python -m sp_tennis_courts.reconcile
+uv run --frozen python -m sp_tennis_courts.verifier
+uv run --frozen python -m sp_tennis_courts.benchmark
 uv run --frozen python -m sp_tennis_courts.audit
+uv run --frozen python -m sp_tennis_courts.estimator
+uv run --frozen python -m sp_tennis_courts.plots
 ```
 
 ## Demo Guide
@@ -96,10 +108,16 @@ Para executar a demonstração completa ponta a ponta em diretório isolado (`co
 uv run --frozen python -m sp_tennis_courts.cli --demo
 ```
 
+Para executar a demo sem a etapa zero-shot do CLIP (ambiente 100% offline sem cache do modelo):
+
+```bash
+uv run --frozen python -m sp_tennis_courts.cli --demo --sem-clip
+```
+
 Para apenas validar ambiente, definições congeladas e estrutura sem rodar o pipeline:
 
 ```bash
 uv run --frozen python -m sp_tennis_courts.cli --dry-run
 ```
 
-Ambas as execuções gravam logs estruturados em `computer-vision/logs/execucao_<timestamp>.log`. Um rastro completo da execução nos 60 blocos está versionado em [`computer-vision/report/logs/execucao_60_blocos.log`](computer-vision/report/logs/execucao_60_blocos.log), e o relatório técnico consolidado está em [`computer-vision/report/relatorio_tecnico.md`](computer-vision/report/relatorio_tecnico.md).
+Ambas as execuções gravam logs estruturados em `computer-vision/logs/execucao_<timestamp>.log`. O relatório técnico consolidado está em [`computer-vision/report/relatorio_tecnico.md`](computer-vision/report/relatorio_tecnico.md), e um rastro histórico inicial dos 60 blocos está preservado em [`computer-vision/report/logs/execucao_60_blocos.log`](computer-vision/report/logs/execucao_60_blocos.log).

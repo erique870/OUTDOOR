@@ -32,9 +32,10 @@ def test_cli_main_sem_argumentos_retorna_zero() -> None:
 
 
 def test_cli_aceita_flag_demo() -> None:
-    """Garante que o parser reconhece a flag --demo."""
-    args = construir_parser().parse_args(["--demo"])
+    """Garante que o parser reconhece as flags --demo e --sem-clip."""
+    args = construir_parser().parse_args(["--demo", "--sem-clip"])
     assert args.demo is True
+    assert args.sem_clip is True
 
 
 def test_executar_demo_nao_sobrescreve_outputs_oficiais(
@@ -93,6 +94,9 @@ def test_executar_demo_nao_sobrescreve_outputs_oficiais(
     arr = np.random.default_rng(7).integers(0, 255, size=(64, 64, 3), dtype=np.uint8)
     Image.fromarray(arr).save(cv_tmp / "data/raw/tiles/SP_000_000.png", format="PNG")
 
+    def mock_pontuar(imagens: list[Image.Image]) -> list[dict[str, float]]:
+        return [{"quadra_tenis_descoberta": 0.85, "telhado_ou_edificio": 0.15} for _ in imagens]
+
     monkeypatch.chdir(tmp_path)
     dir_demo = cv_tmp / "outputs/demo"
     dir_ev = cv_tmp / "report/evidencias_demo"
@@ -101,11 +105,14 @@ def test_executar_demo_nao_sobrescreve_outputs_oficiais(
         limite_blocos=1,
         diretorio_demo=dir_demo,
         diretorio_evidencias_demo=dir_ev,
+        usar_clip=True,
+        fn_pontuar_clip=mock_pontuar,
     )
 
     assert caminho_log.exists()
     assert (dir_demo / "coverage_summary.json").exists()
     assert (dir_demo / "inventory_summary.json").exists()
+    assert (dir_demo / "verifier_summary.json").exists()
     assert (dir_demo / "metrics.json").exists()
 
     if antes is not None:

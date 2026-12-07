@@ -2,6 +2,7 @@
 
 import argparse
 from pathlib import Path
+from typing import Any
 
 import geopandas as gpd
 
@@ -19,6 +20,7 @@ from sp_tennis_courts.osm_baseline import (
 )
 from sp_tennis_courts.reconcile import executar_reconciliacao
 from sp_tennis_courts.splits import gerar_splits_geograficos
+from sp_tennis_courts.verifier import verificar_candidatos
 
 DIRETORIOS_ESPERADOS = (
     PASTA_CV / "configs",
@@ -63,6 +65,8 @@ def executar_demo(
     limite_blocos: int = 3,
     diretorio_demo: Path = PASTA_CV / "outputs/demo",
     diretorio_evidencias_demo: Path = PASTA_CV / "report/evidencias_demo",
+    usar_clip: bool = True,
+    fn_pontuar_clip: Any = None,
 ) -> Path:
     """Executa o fluxo ponta a ponta em diretorio isolado, inclusive em clone limpo."""
     logger, caminho_log = configurar_logger(nome="sp_tennis_courts.demo")
@@ -144,6 +148,31 @@ def executar_demo(
         caminho_config=Path(caminho_config),
         escopo="cobertura",
     )
+    if usar_clip:
+        try:
+            res_clip = verificar_candidatos(
+                caminho_courts=caminho_courts_demo,
+                caminho_coverage=caminho_cov_demo,
+                destino_gpkg=PASTA_CV / "data/interim/inventario_verificado_demo_clip.gpkg",
+                destino_resumo=diretorio_demo / "verifier_summary.json",
+                caminho_config=Path(caminho_config),
+                caminho_manifesto=diretorio_demo / "manifest_demo.json",
+                fn_pontuar=fn_pontuar_clip,
+                atualizar_courts=True,
+                caminho_reviews=caminho_reviews_demo,
+                caminho_inventory_summary=diretorio_demo / "inventory_summary.json",
+            )
+            logger.info(
+                "Verificador CLIP na demo: avaliados=%d, veredictos=%s",
+                res_clip["total_avaliados"],
+                res_clip["por_veredicto_clip"],
+            )
+        except Exception as exc:
+            logger.warning(
+                "Verificador CLIP indisponivel neste ambiente (%s); prosseguindo na demo sem CLIP.",
+                exc,
+            )
+
     res_aud = executar_auditoria(
         caminho_coverage=caminho_cov_demo,
         caminho_courts=caminho_courts_demo,
@@ -188,6 +217,11 @@ def construir_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Executa o fluxo ponta a ponta no recorte de demonstracao (usa cache local).",
     )
+    parser.add_argument(
+        "--sem-clip",
+        action="store_true",
+        help="Executa a demo sem a etapa de verificacao zero-shot CLIP.",
+    )
     return parser
 
 
@@ -201,7 +235,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.demo:
-        executar_demo(caminho_config=args.config)
+        executar_demo(caminho_config=args.config, usar_clip=not args.sem_clip)
         return 0
 
     parser.print_help()

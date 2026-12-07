@@ -1,0 +1,53 @@
+{
+  "data_execucao_utc": "2026-12-07T18:45:10Z",
+  "nota_metodologica": "Concordancia medida contra candidatos OSM nao cobertos no recorte; nao substitui auditoria cega para medir omissoes fora do OSM.",
+  "blocos_avaliados": 304,
+  "variantes": {
+    "v1_alinhado_eixos": {
+      "total_osm_recorte": 661,
+      "total_propostas": 340,
+      "casamentos_osm": 1,
+      "omissoes_sobre_osm": 660,
+      "propostas_fora_osm": 339,
+      "taxa_casamento_osm": 0.0015,
+      "tempo_relogio_s": 84.978
+    },
+    "v2_rotacionado": {
+      "total_osm_recorte": 661,
+      "total_propostas": 1277,
+      "casamentos_osm": 7,
+      "omissoes_sobre_osm": 654,
+      "propostas_fora_osm": 1270,
+      "taxa_casamento_osm": 0.0106,
+      "tempo_relogio_s": 189.319
+    },
+    "v3_rotacionado_subdividido": {
+      "total_osm_recorte": 661,
+      "total_propostas": 3175,
+      "casamentos_osm": 19,
+      "omissoes_sobre_osm": 642,
+      "propostas_fora_osm": 3156,
+      "taxa_casamento_osm": 0.0287,
+      "tempo_relogio_s": 190.584
+    },
+    "v4_rotacionado_subdividido_clip_aprovado": {
+      "total_osm_recorte": 661,
+      "total_propostas": 139,
+      "casamentos_osm": 16,
+      "omissoes_sobre_osm": 645,
+      "propostas_fora_osm": 123,
+      "taxa_casamento_osm": 0.0242,
+      "tempo_relogio_s": 239.891,
+      "reducao_propostas_vs_v3_pct": 95.62
+    },
+    "v4_rotacionado_subdividido_clip_aprovado_ou_incerto": {
+      "total_osm_recorte": 661,
+      "total_propostas": 241,
+      "casamentos_osm": 17,
+      "omissoes_sobre_osm": 644,
+      "propostas_fora_osm": 224,
+      "taxa_casamento_osm": 0.0257,
+      "tempo_relogio_s": 239.891
+    }
+  }
+}

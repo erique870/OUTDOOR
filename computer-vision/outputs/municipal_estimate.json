@@ -1,0 +1,26 @@
+{
+  "data_execucao_utc": "2026-12-07T18:45:15Z",
+  "status": "aguardando_referencia_anotada",
+  "observacao": "Arquivo referencia_auditoria.gpkg nao encontrado; registradas definicoes dos estratos, amostra reservada e contagem observada no inventario sem extrapolar total municipal.",
+  "universo_estratos": {
+    "com_osm": 274,
+    "sem_osm": 6205,
+    "total_blocos": 6479
+  },
+  "amostra_auditoria_reservada": {
+    "com_osm": 15,
+    "sem_osm": 15
+  },
+  "inventario_observado_classes": {
+    "excluida": 2932,
+    "incerta": 778,
+    "candidata": 99,
+    "confirmada": 8
+  },
+  "premissas_e_limitacoes": [
+    "Estimador estratificado (Horvitz-Thompson) sobre os estratos disjuntos com_osm e sem_osm da grade 500m.",
+    "Variancia calculada com Correcao de Populacao Finita (FPC = 1 - n_h / N_h) por estrato.",
+    "A amostra de auditoria evita vizinhanca imediata com blocos dev para impedir vazamento espacial.",
+    "Contagem observada confirmada nao substitui nem se confunde com a projecao estatistica municipal."
+  ]
+}

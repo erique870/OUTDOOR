@@ -1,0 +1,29 @@
+{
+  "data_execucao_utc": "2026-12-07T18:36:36Z",
+  "modelo": "openai/clip-vit-base-patch32",
+  "total_avaliados": 3817,
+  "duracao_inferencia_s": 49.307,
+  "por_veredicto_clip": {
+    "rejeitado_visual": 3046,
+    "aprovado_visual": 608,
+    "incerto_visual": 163
+  },
+  "por_classe_predita_clip": {
+    "telhado_ou_edificio": 2548,
+    "quadra_tenis_descoberta": 637,
+    "vegetacao_ou_rua": 355,
+    "quadra_coberta": 161,
+    "outro_esporte": 116
+  },
+  "visuais_por_veredicto": {
+    "rejeitado_visual": 2934,
+    "aprovado_visual": 139,
+    "incerto_visual": 102
+  },
+  "apenas_osm_por_veredicto": {
+    "aprovado_visual": 469,
+    "rejeitado_visual": 112,
+    "incerto_visual": 61
+  },
+  "arquivo_verificado": "computer-vision/data/interim/inventario_verificado_clip.gpkg"
+}

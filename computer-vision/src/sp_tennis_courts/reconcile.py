@@ -47,20 +47,23 @@ def _mesma_quadra_fisica(
     return False
 
 
+def _carregar_linhas_reviews(caminho_reviews: Path) -> list[dict[str, str]]:
+    """Le todas as linhas existentes de reviews.csv."""
+    if not caminho_reviews.exists():
+        return []
+    with caminho_reviews.open("r", encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f))
+
+
 def _carregar_revisoes(caminho_reviews: Path) -> dict[str, tuple[str, str]]:
     """Carrega decisoes humanas reaplicaveis de reviews.csv (court_id -> (classe, motivo))."""
     revisoes: dict[str, tuple[str, str]] = {}
-    if not caminho_reviews.exists():
-        return revisoes
-
-    with caminho_reviews.open("r", encoding="utf-8", newline="") as f:
-        leitor = csv.DictReader(f)
-        for linha in leitor:
-            cid = str(linha.get("court_id", "")).strip()
-            classe_rev = str(linha.get("classe_revisada", "")).strip()
-            motivo_rev = str(linha.get("motivo_revisao", "")).strip()
-            if cid and classe_rev:
-                revisoes[cid] = (classe_rev, motivo_rev or "revisao_humana")
+    for linha in _carregar_linhas_reviews(caminho_reviews):
+        cid = str(linha.get("court_id", "")).strip()
+        classe_rev = str(linha.get("classe_revisada", "")).strip()
+        motivo_rev = str(linha.get("motivo_revisao", "")).strip()
+        if cid and classe_rev:
+            revisoes[cid] = (classe_rev, motivo_rev or "revisao_humana")
     return revisoes
 
 
@@ -69,7 +72,8 @@ def _mesclar_e_salvar_reviews(
     caminho_reviews: Path,
     revisoes_existentes: dict[str, tuple[str, str]],
 ) -> None:
-    """Mescla novos candidatos em reviews.csv preservando decisoes humanas existentes."""
+    """Mescla novos candidatos em reviews.csv preservando decisoes humanas (inclusive fora do recorte)."""
+    linhas_anteriores = _carregar_linhas_reviews(caminho_reviews)
     caminho_reviews.parent.mkdir(parents=True, exist_ok=True)
     campos = [
         "court_id",
@@ -108,6 +112,14 @@ def _mesclar_e_salvar_reviews(
                 "confianca": row.get("confianca", ""),
             }
         )
+
+    # Preserva revisoes humanas ja preenchidas para IDs fora do recorte atual
+    for linha in linhas_anteriores:
+        cid_ant = str(linha.get("court_id", "")).strip()
+        cls_rev_ant = str(linha.get("classe_revisada", "")).strip()
+        if cid_ant and cls_rev_ant and cid_ant not in ids_presentes:
+            ids_presentes.add(cid_ant)
+            linhas_saida.append({campo: linha.get(campo, "") for campo in campos})
 
     with caminho_reviews.open("w", encoding="utf-8", newline="") as f:
         escritor = csv.DictWriter(f, fieldnames=campos)

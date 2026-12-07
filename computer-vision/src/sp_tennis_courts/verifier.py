@@ -38,8 +38,12 @@ class ClassificadorZeroShotCLIP:
 
         self._torch = torch
         self.nome_modelo = nome_modelo
-        self.processor = CLIPProcessor.from_pretrained(nome_modelo)
-        self.model = CLIPModel.from_pretrained(nome_modelo)
+        try:
+            self.processor = CLIPProcessor.from_pretrained(nome_modelo, local_files_only=True)
+            self.model = CLIPModel.from_pretrained(nome_modelo, local_files_only=True)
+        except OSError:
+            self.processor = CLIPProcessor.from_pretrained(nome_modelo)
+            self.model = CLIPModel.from_pretrained(nome_modelo)
         self.model.eval()
         self.labels = list(PROMPTS_VERIFICACAO.keys())
         self.textos = [PROMPTS_VERIFICACAO[k] for k in self.labels]

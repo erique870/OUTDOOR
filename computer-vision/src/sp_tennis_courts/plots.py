@@ -189,6 +189,9 @@ def gerar_grafico_ablacao(
         ("v3_rotacionado_subdividido", "v3\n+Clubes", (16, 185, 129)),
         ("v4_rotacionado_subdividido_clip_aprovado", "v4\n+CLIP Apr.", (245, 158, 11)),
         ("v4_rotacionado_subdividido_clip_aprovado_ou_incerto", "v4\n+CLIP A/I", (234, 88, 12)),
+        ("v5_neural_probe", "v5\nNeural", (139, 92, 246)),
+        ("v5_neural_probe_clip_aprovado", "v5\n+CLIP Apr.", (16, 185, 129)),
+        ("v5_neural_probe_clip_aprovado_ou_incerto", "v5\n+CLIP A/I", (234, 88, 12)),
     ]
     itens = [(k, lbl, cor, variantes[k]) for k, lbl, cor in ordem if k in variantes]
 
@@ -199,12 +202,12 @@ def gerar_grafico_ablacao(
     f_tit = _carregar_fonte(32, negrito=True)
     f_sub = _carregar_fonte(19)
     f_sec = _carregar_fonte(22, negrito=True)
-    f_lbl = _carregar_fonte(17)
-    f_val = _carregar_fonte(18, negrito=True)
+    f_lbl = _carregar_fonte(15 if len(itens) >= 6 else 17)
+    f_val = _carregar_fonte(17 if len(itens) >= 6 else 18, negrito=True)
 
     blocos_av = dados.get("blocos_avaliados", 0)
     total_osm = itens[0][3].get("total_osm_recorte", 0) if itens else 0
-    desenho.text((60, 34), "Ablacao do Detector Geometrico-Visual e Verificador Zero-Shot CLIP", font=f_tit, fill=COR_TEXTO)
+    desenho.text((60, 34), "Ablacao do Detector (Heuristico vs Neural v5) e Verificador CLIP", font=f_tit, fill=COR_TEXTO)
     desenho.text(
         (60, 78),
         f"Avaliado em {blocos_av} blocos contra {total_osm} candidatos OSM nao cobertos no recorte",

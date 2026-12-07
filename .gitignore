@@ -238,6 +238,8 @@ computer-vision/data/processed/*
 !computer-vision/data/processed/.gitkeep
 computer-vision/checkpoints/*
 !computer-vision/checkpoints/.gitkeep
+!computer-vision/checkpoints/tennis_probe_v5.pt
+!computer-vision/checkpoints/tennis_probe_v5_meta.json
 computer-vision/logs/*
 !computer-vision/logs/.gitkeep
 !computer-vision/report/logs/*.log

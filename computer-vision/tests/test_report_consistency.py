@@ -31,6 +31,7 @@ def test_consistencia_numerica_relatorio_e_jsons() -> None:
         "6.205" if grid["blocos_sem_osm"] == 6205 else str(grid["blocos_sem_osm"]),
         str(splits["vazamento_espacial_vizinhos"]),
         str(cov["total_blocos_alvo"]),
+        str(cov["area_processada_km2"]).replace(".", ","),
         str(det["total_deteccoes_brutas"]),
         str(inv["total_inventario"]),
         str(inv["por_classe_final"]["confirmada"]),
@@ -42,6 +43,9 @@ def test_consistencia_numerica_relatorio_e_jsons() -> None:
 
     for valor in esperados:
         assert valor in relatorio, f"Valor '{valor}' esperado dos JSONs nao encontrado em relatorio_tecnico.md"
+
+    if cov.get("por_status", {}).get("em_cache") == 60:
+        assert "em_cache" in relatorio
 
     # Garante que nao ha afirmacao falsa de tempo de CPU onde foi tempo de relogio
     assert "de CPU" not in relatorio

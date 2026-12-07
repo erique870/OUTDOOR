@@ -35,8 +35,8 @@
 3. **Piloto GeoSampa WMS (`250 m × 250 m` @ `0,25 m/px`):**
    - `3/3` imagens válidas, tamanho médio de **`1,9716 MB`** e latência média de **`0,655 s`**.
 4. **Processamento em lote nos `60` blocos (`600 m × 600 m` @ `0,25 m/px`):**
-   - Cobertura: **`60/60`** blocos válidos (`57` baixados + `3` em cache), totalizando **`14,6172 km²`** (**`0,9609%`** de São Paulo).
-   - Detector geométrico-visual: **`75`** detecções brutas (`69` `saibro`, `6` `quadra_rapida`) em ~`12 s` de tempo de relógio.
+   - Cobertura: **`60/60`** blocos válidos (`60` `em_cache` na reexecução oficial registrada em `execucao_60_blocos.log`, após aquisição inicial de `57` baixados + `3` em cache), totalizando **`14,6172 km²`** (**`0,9609%`** de São Paulo).
+   - Detector geométrico-visual: **`75`** detecções brutas (`69` `saibro`, `6` `quadra_rapida`) em ~`11 s` de tempo de relógio (`11:11:47 → 11:11:58` no log oficial).
    - Inventário conciliado (`computer-vision/outputs/courts.geojson`): **`129`** registros (`1` `confirmada`, `62` `candidata`, `66` `incerta`; origens: `73` `apenas_visual`, `54` `apenas_osm` e `2` `osm_e_visual`, sobre `56` candidatos OSM presentes nos 60 blocos).
    - Auditoria: `status = aguardando_referencia_anotada`, com **`4`** evidências visuais geradas exclusivamente em blocos `dev` (preservando a anotação cega dos 30 blocos de `auditoria`).
 

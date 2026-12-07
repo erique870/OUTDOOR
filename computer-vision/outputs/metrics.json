@@ -1,5 +1,5 @@
 {
-  "data_execucao_utc": "2026-12-06T21:41:36Z",
+  "data_execucao_utc": "2026-12-06T21:43:41Z",
   "status": "aguardando_referencia_anotada",
   "observacao": "Arquivo referencia_auditoria.gpkg nao encontrado; geradas apenas evidencias visuais dos blocos processados.",
   "evidencias_geradas": [

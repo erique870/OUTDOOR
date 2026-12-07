@@ -3,8 +3,14 @@
 import argparse
 from pathlib import Path
 
+from sp_tennis_courts.audit import executar_auditoria
+from sp_tennis_courts.batch_fetch import baixar_lote_blocos, selecionar_blocos_alvo
 from sp_tennis_courts.config import CAMINHO_CONFIG_PADRAO, PASTA_CV, carregar_definicoes
+from sp_tennis_courts.detector import rodar_detector_em_lote
+from sp_tennis_courts.grid import gerar_grade_municipal
 from sp_tennis_courts.logging_utils import configurar_logger
+from sp_tennis_courts.reconcile import executar_reconciliacao
+from sp_tennis_courts.splits import gerar_splits_geograficos
 
 DIRETORIOS_ESPERADOS = (
     PASTA_CV / "configs",
@@ -44,6 +50,40 @@ def executar_dry_run(
     return caminho_log
 
 
+def executar_demo(
+    caminho_config: Path | str = CAMINHO_CONFIG_PADRAO,
+    limite_blocos: int = 3,
+) -> Path:
+    """Executa o fluxo ponta a ponta em modo demonstracao usando cache local."""
+    logger, caminho_log = configurar_logger(nome="sp_tennis_courts.demo")
+    logger.info("Iniciando demonstracao ponta a ponta (limite=%d blocos)...", limite_blocos)
+
+    carregar_definicoes(caminho_config)
+    caminho_grade = PASTA_CV / "data/interim/sp_grid.gpkg"
+    if not caminho_grade.exists():
+        gerar_grade_municipal(caminho_config=Path(caminho_config))
+
+    caminho_splits = PASTA_CV / "data/processed/splits.gpkg"
+    if not caminho_splits.exists():
+        gerar_splits_geograficos(caminho_grade=caminho_grade)
+
+    blocos = selecionar_blocos_alvo(escopo="dev", limite=limite_blocos)
+    res_cov = baixar_lote_blocos(gdf_blocos=blocos)
+    res_det = rodar_detector_em_lote()
+    res_inv = executar_reconciliacao(escopo="cobertura")
+    res_aud = executar_auditoria()
+
+    logger.info(
+        "Demo concluida: blocos_validos=%d, deteccoes_brutas=%d, inventario=%d, evidencias=%d",
+        res_cov["blocos_validos"],
+        res_det["total_deteccoes_brutas"],
+        res_inv["total_inventario"],
+        len(res_aud["evidencias_geradas"]),
+    )
+    logger.info("Log completo registrado em: %s", caminho_log)
+    return caminho_log
+
+
 def construir_parser() -> argparse.ArgumentParser:
     """Constroi o parser de argumentos da linha de comando."""
     parser = argparse.ArgumentParser(
@@ -61,6 +101,11 @@ def construir_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Valida configuracoes, diretorios e logging sem baixar dados ou rodar inferencia.",
     )
+    parser.add_argument(
+        "--demo",
+        action="store_true",
+        help="Executa o fluxo ponta a ponta no recorte de demonstracao (usa cache local).",
+    )
     return parser
 
 
@@ -71,6 +116,10 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.dry_run:
         executar_dry_run(caminho_config=args.config)
+        return 0
+
+    if args.demo:
+        executar_demo(caminho_config=args.config)
         return 0
 
     parser.print_help()

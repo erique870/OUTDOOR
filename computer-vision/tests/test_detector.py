@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-import numpy as np
+import math
 from PIL import Image, ImageDraw
 
 from sp_tennis_courts.detector import caixa_pixel_para_poligono, detectar_candidatos_em_imagem
@@ -62,3 +62,42 @@ def test_detectar_candidatos_em_imagem_sintetica(tmp_path: Path) -> None:
     assert det["tipo_piso"] == "saibro"
     assert 500.0 <= det["area_m2"] <= 800.0
     assert det["confianca"] > 0.5
+
+
+def test_detectar_quadra_inclinada_45_graus(tmp_path: Path) -> None:
+    """Garante que quadras rotacionadas a 45 graus sao detectadas com razao real."""
+    img = Image.new("RGB", (1200, 1200), (140, 140, 140))
+    desenho = ImageDraw.Draw(img)
+
+    # Quadra de 36 m x 18 m (72 px x 36 px) girada a 45 graus no centro (600, 600)
+    cx, cy = 600.0, 600.0
+    angulo = math.radians(45.0)
+    cos_a, sin_a = math.cos(angulo), math.sin(angulo)
+
+    def _rot(dx: float, dy: float) -> tuple[float, float]:
+        return (cx + dx * cos_a - dy * sin_a, cy + dx * sin_a + dy * cos_a)
+
+    ext = [_rot(-36, -18), _rot(36, -18), _rot(36, 18), _rot(-36, 18)]
+    desenho.polygon(ext, fill=(40, 140, 60))
+
+    # Linhas brancas internas tambem rotacionadas
+    linhas_int = [_rot(-28, -12), _rot(28, -12), _rot(28, 12), _rot(-28, 12)]
+    desenho.polygon(linhas_int + [linhas_int[0]], outline=(245, 245, 245), width=2)
+    rede_a, rede_b = _rot(0, -12), _rot(0, 12)
+    desenho.line([rede_a, rede_b], fill=(245, 245, 245), width=2)
+
+    caminho_img = tmp_path / "rotacionada.png"
+    img.save(caminho_img, format="PNG")
+
+    deteccoes = detectar_candidatos_em_imagem(
+        caminho_imagem=caminho_img,
+        janela_bbox=(324950.0, 7389950.0, 325550.0, 7390550.0),
+        nucleo_bbox=(325000.0, 7390000.0, 325500.0, 7390500.0),
+        tile_id="SP_001_001",
+    )
+
+    assert len(deteccoes) == 1
+    det = deteccoes[0]
+    assert det["tipo_piso"] == "quadra_rapida"
+    assert 1.7 <= det["razao_aspecto"] <= 2.3
+    assert 500.0 <= det["area_m2"] <= 800.0

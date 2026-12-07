@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import math
 from collections import deque
 from datetime import datetime, timezone
 from pathlib import Path
@@ -9,8 +10,8 @@ from typing import Any
 
 import geopandas as gpd
 import numpy as np
-from PIL import Image, ImageFilter
-from shapely.geometry import Polygon, box
+from PIL import Image, ImageDraw, ImageFilter
+from shapely.geometry import MultiPoint, Polygon, box
 
 from sp_tennis_courts.config import PASTA_CV
 from sp_tennis_courts.logging_utils import configurar_logger
@@ -37,11 +38,27 @@ def caixa_pixel_para_poligono(
     return box(mapa_x1, mapa_y_base, mapa_x2, mapa_y_topo)
 
 
-def _componentes_conexos(mascara: np.ndarray) -> list[tuple[int, int, int, int, int]]:
-    """Extrai componentes conexos (y1, x1, y2, x2, area_px) em mascara booleana 2D."""
+def poligono_pixel_para_mapa(
+    poligono_px: Polygon,
+    janela_bbox: tuple[float, float, float, float],
+    largura_px: float,
+    altura_px: float,
+) -> Polygon:
+    """Converte um poligono arbitrario em coordenadas de imagem para EPSG:31983."""
+    minx, miny, maxx, maxy = janela_bbox
+    res_x = (maxx - minx) / float(largura_px)
+    res_y = (maxy - miny) / float(altura_px)
+    coords_mapa = [(minx + float(x) * res_x, maxy - float(y) * res_y) for x, y in poligono_px.exterior.coords]
+    return Polygon(coords_mapa)
+
+
+def _componentes_conexos(
+    mascara: np.ndarray,
+) -> list[tuple[int, int, int, int, int, list[tuple[int, int]]]]:
+    """Extrai componentes conexos (y1, x1, y2, x2, area_px, pontos_xy) em mascara 2D."""
     altura, largura = mascara.shape
     visitado = np.zeros_like(mascara, dtype=bool)
-    componentes: list[tuple[int, int, int, int, int]] = []
+    componentes: list[tuple[int, int, int, int, int, list[tuple[int, int]]]] = []
 
     ys, xs = np.nonzero(mascara)
     for y0, x0 in zip(ys.tolist(), xs.tolist()):
@@ -51,11 +68,11 @@ def _componentes_conexos(mascara: np.ndarray) -> list[tuple[int, int, int, int, 
         visitado[y0, x0] = True
         min_y = max_y = y0
         min_x = max_x = x0
-        area = 0
+        pontos_xy: list[tuple[int, int]] = []
 
         while fila:
             cy, cx = fila.popleft()
-            area += 1
+            pontos_xy.append((cx, cy))
             if cy < min_y:
                 min_y = cy
             if cy > max_y:
@@ -70,10 +87,38 @@ def _componentes_conexos(mascara: np.ndarray) -> list[tuple[int, int, int, int, 
                     visitado[ny, nx] = True
                     fila.append((ny, nx))
 
-        if area >= 40:
-            componentes.append((min_y, min_x, max_y + 1, max_x + 1, area))
+        area = len(pontos_xy)
+        if 150 <= area <= 2500:
+            componentes.append((min_y, min_x, max_y + 1, max_x + 1, area, pontos_xy))
 
     return componentes
+
+
+def _retangulo_minimo_rotacionado(
+    pontos_xy: list[tuple[int, int]],
+) -> tuple[Polygon, float, float] | None:
+    """Calcula o retangulo envolvente minimo rotacionado e retorna (poligono, maior_m, menor_m)."""
+    # Usa os 4 cantos dos pixels da borda aproximada via centros para preservar a largura real
+    cantos: list[tuple[float, float]] = []
+    for x, y in pontos_xy:
+        cantos.append((float(x), float(y)))
+        cantos.append((float(x + 1), float(y + 1)))
+
+    mrr = MultiPoint(cantos).convex_hull.minimum_rotated_rectangle
+    if mrr.geom_type != "Polygon":
+        return None
+
+    coords = list(mrr.exterior.coords)
+    if len(coords) < 4:
+        return None
+
+    lado_a = math.hypot(coords[1][0] - coords[0][0], coords[1][1] - coords[0][1])
+    lado_b = math.hypot(coords[2][0] - coords[1][0], coords[2][1] - coords[1][1])
+    maior = max(lado_a, lado_b)
+    menor = min(lado_a, lado_b)
+    if menor <= 0.0:
+        return None
+    return mrr, maior, menor
 
 
 def _mascara_piso_quadra(arr_rgb: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -98,7 +143,7 @@ def detectar_candidatos_em_imagem(
     nucleo_bbox: tuple[float, float, float, float],
     tile_id: str,
 ) -> list[dict[str, Any]]:
-    """Detecta candidatos a quadras de tenis em um recorte PNG e filtra pelo nucleo do bloco."""
+    """Detecta candidatos a quadras de tenis (inclusive inclinadas) e filtra pelo nucleo."""
     with Image.open(caminho_imagem) as img:
         rgb = img.convert("RGB")
         largura_orig, altura_orig = rgb.size
@@ -134,13 +179,15 @@ def detectar_candidatos_em_imagem(
     fator_y = altura_orig / float(escala_h)
 
     deteccoes: list[dict[str, Any]] = []
-    for y1_1m, x1_1m, y2_1m, x2_1m, area_1m in componentes:
-        largura_comp_m = float(x2_1m - x1_1m)
-        altura_comp_m = float(y2_1m - y1_1m)
-        maior = max(largura_comp_m, altura_comp_m)
-        menor = max(1.0, min(largura_comp_m, altura_comp_m))
+    for y1_1m, x1_1m, y2_1m, x2_1m, area_1m, pontos_xy in componentes:
+        resultado_mrr = _retangulo_minimo_rotacionado(pontos_xy)
+        if resultado_mrr is None:
+            continue
+
+        mrr_1m, maior, menor = resultado_mrr
         razao = maior / menor
-        solidez = float(area_1m) / (largura_comp_m * altura_comp_m)
+        area_mrr_m = float(mrr_1m.area)
+        solidez = float(area_1m) / area_mrr_m if area_mrr_m > 0 else 0.0
 
         # Filtros geometricos compativeis com uma quadra de tenis (23.77 x 10.97 m + recuo)
         if not (20.0 <= maior <= 48.0 and 9.0 <= menor <= 26.0):
@@ -152,27 +199,35 @@ def detectar_candidatos_em_imagem(
         if solidez < 0.55:
             continue
 
-        x1_px = x1_1m * fator_x
-        y1_px = y1_1m * fator_y
-        x2_px = x2_1m * fator_x
-        y2_px = y2_1m * fator_y
-
-        poly = caixa_pixel_para_poligono(
-            x1_px=x1_px,
-            y1_px=y1_px,
-            x2_px=x2_px,
-            y2_px=y2_px,
+        poly = poligono_pixel_para_mapa(
+            poligono_px=mrr_1m,
             janela_bbox=janela_bbox,
-            largura_px=largura_orig,
-            altura_px=altura_orig,
+            largura_px=escala_w,
+            altura_px=escala_h,
         )
 
         # Regra de nucleo unico: so emite se o centroide pertencer ao nucleo deste bloco
         if not poly.centroid.within(nucleo_poly):
             continue
 
-        recorte_linhas = linhas_brancas[int(y1_px) : int(y2_px), int(x1_px) : int(x2_px)]
-        densidade_linhas = float(recorte_linhas.mean()) if recorte_linhas.size > 0 else 0.0
+        x1_px = max(0, int(math.floor(x1_1m * fator_x)))
+        y1_px = max(0, int(math.floor(y1_1m * fator_y)))
+        x2_px = min(largura_orig, int(math.ceil(x2_1m * fator_x)))
+        y2_px = min(altura_orig, int(math.ceil(y2_1m * fator_y)))
+
+        recorte_linhas = linhas_brancas[y1_px:y2_px, x1_px:x2_px]
+        if recorte_linhas.size == 0:
+            continue
+
+        # Mascara rotacionada no recorte para medir densidade de linhas apenas dentro da quadra
+        mask_crop = Image.new("L", (x2_px - x1_px, y2_px - y1_px), 0)
+        poly_crop = [(px * fator_x - x1_px, py * fator_y - y1_px) for px, py in mrr_1m.exterior.coords]
+        ImageDraw.Draw(mask_crop).polygon(poly_crop, fill=1)
+        arr_mask = np.asarray(mask_crop) > 0
+        if not arr_mask.any():
+            continue
+
+        densidade_linhas = float(recorte_linhas[arr_mask].mean())
         if densidade_linhas < 0.008 or densidade_linhas > 0.35:
             continue
 
@@ -211,8 +266,11 @@ def rodar_detector_em_lote(
 
     todas_deteccoes: list[dict[str, Any]] = []
     for _, linha in validos.iterrows():
-        arquivo = Path(str(linha["arquivo_tile"]))
-        if not arquivo.exists():
+        raw_arq = str(linha.get("arquivo_tile") or "").strip()
+        if not raw_arq:
+            continue
+        arquivo = Path(raw_arq)
+        if not arquivo.is_file():
             continue
         janela_bbox = (
             float(linha["janela_minx"]),

@@ -14,6 +14,7 @@ from sp_tennis_courts.audit import _mapa_para_pixel_bbox
 from sp_tennis_courts.boundary import atualizar_manifesto
 from sp_tennis_courts.config import CAMINHO_CONFIG_PADRAO, PASTA_CV, carregar_definicoes
 from sp_tennis_courts.logging_utils import configurar_logger
+from sp_tennis_courts.reconcile import _carregar_revisoes, _mesclar_e_salvar_reviews
 
 MODELO_CLIP_PADRAO = "openai/clip-vit-base-patch32"
 
@@ -102,6 +103,58 @@ def decidir_veredicto_clip(
     return "incerto_visual", classe_top, prob_tenis
 
 
+def _aplicar_veredicto_no_inventario(
+    courts: gpd.GeoDataFrame,
+    veredictos: list[str],
+    classes_top: list[str],
+    probs_tenis: list[float],
+    revisoes_humanas: dict[str, tuple[str, str]],
+) -> gpd.GeoDataFrame:
+    """Anexa colunas CLIP ao inventario e atualiza classe_final sem sobrescrever revisoes humanas."""
+    gdf = courts.copy()
+    gdf["veredicto_clip"] = veredictos
+    gdf["classe_predita_clip"] = classes_top
+    gdf["prob_tenis_clip"] = probs_tenis
+
+    if "classe_final" not in gdf.columns:
+        gdf["classe_final"] = gdf["classe_inicial"] if "classe_inicial" in gdf.columns else "candidata"
+    if "motivo" not in gdf.columns:
+        gdf["motivo"] = ""
+
+    novas_classes: list[str] = []
+    novos_motivos: list[str] = []
+    for _, row in gdf.iterrows():
+        cid = str(row.get("court_id", ""))
+        classe_atual = str(row.get("classe_final", "candidata"))
+        motivo_atual = str(row.get("motivo", ""))
+        origem = str(row.get("origem", ""))
+        veredicto = str(row.get("veredicto_clip", "sem_recorte"))
+        classe_top = str(row.get("classe_predita_clip", ""))
+
+        # Preserva decisoes humanas explicitas em reviews.csv
+        if cid and cid in revisoes_humanas:
+            novas_classes.append(revisoes_humanas[cid][0])
+            novos_motivos.append(revisoes_humanas[cid][1])
+            continue
+
+        if origem == "apenas_visual" and veredicto == "rejeitado_visual":
+            novas_classes.append("excluida")
+            novos_motivos.append(f"rejeitado_clip_{classe_top}" if classe_top else "rejeitado_clip")
+        elif origem == "apenas_visual" and veredicto == "incerto_visual":
+            novas_classes.append("incerta")
+            novos_motivos.append(f"incerto_clip_{classe_top}" if classe_top else "incerto_clip")
+        elif origem in {"apenas_osm", "osm_e_visual"} and veredicto == "rejeitado_visual" and classe_atual == "candidata":
+            novas_classes.append("incerta")
+            novos_motivos.append(f"conflito_clip_osm_{classe_top}" if classe_top else "conflito_clip_osm")
+        else:
+            novas_classes.append(classe_atual)
+            novos_motivos.append(motivo_atual)
+
+    gdf["classe_final"] = novas_classes
+    gdf["motivo"] = novos_motivos
+    return gdf
+
+
 def verificar_candidatos(
     caminho_courts: Path = PASTA_CV / "outputs/courts.geojson",
     caminho_coverage: Path = PASTA_CV / "outputs/coverage.gpkg",
@@ -112,10 +165,14 @@ def verificar_candidatos(
     nome_modelo: str = MODELO_CLIP_PADRAO,
     tamanho_lote: int = 32,
     fn_pontuar: Callable[[list[Image.Image]], list[dict[str, float]]] | None = None,
+    atualizar_courts: bool = True,
+    caminho_reviews: Path | None = None,
+    caminho_inventory_summary: Path | None = None,
 ) -> dict[str, Any]:
     """Aplica verificacao zero-shot CLIP sobre todos os candidatos do inventario no recorte."""
     definicoes = carregar_definicoes(caminho_config)
     crs_trabalho = definicoes["projeto"]["crs_trabalho"]
+    crs_saida = definicoes["projeto"]["crs_saida"]
 
     courts = gpd.read_file(caminho_courts).to_crs(crs_trabalho)
     cov = gpd.read_file(caminho_coverage).to_crs(crs_trabalho)
@@ -168,13 +225,41 @@ def verificar_candidatos(
         classes_top[idx_df] = classe_top
         probs_tenis[idx_df] = round(prob_t, 4)
 
-    gdf_verif = courts.copy()
-    gdf_verif["veredicto_clip"] = veredictos
-    gdf_verif["classe_predita_clip"] = classes_top
-    gdf_verif["prob_tenis_clip"] = probs_tenis
+    revisoes_humanas = _carregar_revisoes(caminho_reviews) if caminho_reviews is not None else {}
+    gdf_verif = _aplicar_veredicto_no_inventario(
+        courts=courts,
+        veredictos=veredictos,
+        classes_top=classes_top,
+        probs_tenis=probs_tenis,
+        revisoes_humanas=revisoes_humanas,
+    )
 
     destino_gpkg.parent.mkdir(parents=True, exist_ok=True)
     gdf_verif.to_file(destino_gpkg, driver="GPKG")
+
+    if atualizar_courts:
+        gdf_verif.to_crs(crs_saida).to_file(caminho_courts, driver="GeoJSON")
+
+    if caminho_reviews is not None and not gdf_verif.empty:
+        ordem_veredicto = {"aprovado_visual": 0, "incerto_visual": 1, "rejeitado_visual": 2, "sem_recorte": 3}
+        gdf_para_reviews = gdf_verif.copy()
+        gdf_para_reviews["_prio_v"] = gdf_para_reviews["veredicto_clip"].map(ordem_veredicto).fillna(4)
+        gdf_para_reviews = gdf_para_reviews.sort_values(
+            ["_prio_v", "prob_tenis_clip"],
+            ascending=[True, False],
+        ).drop(columns=["_prio_v"])
+        _mesclar_e_salvar_reviews(gdf_para_reviews, caminho_reviews, revisoes_humanas)
+
+    if caminho_inventory_summary is not None and caminho_inventory_summary.exists():
+        inv_res = json.loads(caminho_inventory_summary.read_text(encoding="utf-8"))
+        inv_res["por_classe_final"] = {
+            str(k): int(v) for k, v in gdf_verif["classe_final"].value_counts().to_dict().items()
+        }
+        inv_res["verificacao_clip_aplicada"] = True
+        caminho_inventory_summary.write_text(
+            json.dumps(inv_res, indent=2, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
 
     por_veredicto = gdf_verif["veredicto_clip"].value_counts().to_dict() if not gdf_verif.empty else {}
     por_classe = gdf_verif["classe_predita_clip"].value_counts().to_dict() if not gdf_verif.empty else {}
@@ -230,7 +315,11 @@ def main(argv: list[str] | None = None) -> int:
 
     logger, _ = configurar_logger(nome="sp_tennis_courts.verifier")
     logger.info("Executando verificador zero-shot CLIP (%s)...", args.modelo)
-    resumo = verificar_candidatos(nome_modelo=args.modelo)
+    resumo = verificar_candidatos(
+        nome_modelo=args.modelo,
+        caminho_reviews=PASTA_CV / "outputs/reviews.csv",
+        caminho_inventory_summary=PASTA_CV / "outputs/inventory_summary.json",
+    )
     logger.info(
         "Verificacao concluida (%d candidatos em %.2fs): veredictos=%s",
         resumo["total_avaliados"],

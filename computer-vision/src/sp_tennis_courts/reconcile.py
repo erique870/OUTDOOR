@@ -84,6 +84,9 @@ def _mesclar_e_salvar_reviews(
         "tile_id",
         "osm_id",
         "confianca",
+        "veredicto_clip",
+        "classe_predita_clip",
+        "prob_tenis_clip",
     ]
     linhas_saida: list[dict[str, Any]] = []
     ids_presentes: set[str] = set()
@@ -91,9 +94,15 @@ def _mesclar_e_salvar_reviews(
     for _, row in gdf_inventario.iterrows():
         cid = str(row["court_id"])
         rev = revisoes_existentes.get(cid)
+        classe_atual = str(row.get("classe_final", row["classe_inicial"]))
+        # Candidatos visuais ja descartados pelo CLIP nao precisam entrar na fila pendente,
+        # a menos que ja tenham decisao humana registrada.
+        if rev is None and classe_atual == "excluida":
+            continue
+
         precisa_revisao = (
             rev is not None
-            or row["classe_inicial"] in {"incerta", "candidata"}
+            or classe_atual in {"incerta", "candidata"}
             or row["origem"] in {"apenas_visual", "apenas_osm"}
         )
         if not precisa_revisao:
@@ -110,6 +119,9 @@ def _mesclar_e_salvar_reviews(
                 "tile_id": row.get("tile_id", ""),
                 "osm_id": row.get("osm_id", ""),
                 "confianca": row.get("confianca", ""),
+                "veredicto_clip": row.get("veredicto_clip", ""),
+                "classe_predita_clip": row.get("classe_predita_clip", ""),
+                "prob_tenis_clip": row.get("prob_tenis_clip", ""),
             }
         )
 

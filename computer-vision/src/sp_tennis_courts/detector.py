@@ -244,6 +244,7 @@ def detectar_candidatos_em_imagem(
     nucleo_bbox: tuple[float, float, float, float],
     tile_id: str,
     usar_rotacionado: bool = True,
+    subdividir_contiguos: bool = True,
 ) -> list[dict[str, Any]]:
     """Detecta candidatos a quadras de tenis (inclusive inclinadas) e filtra pelo nucleo."""
     with Image.open(caminho_imagem) as img:
@@ -308,7 +309,11 @@ def detectar_candidatos_em_imagem(
         )
         if eh_quadra_unica:
             propostas_comp = [(mrr_1m, maior, menor, solidez)]
-        elif usar_rotacionado and (float(area_1m) > 1050.0 or menor > 26.0 or maior > 48.0):
+        elif (
+            usar_rotacionado
+            and subdividir_contiguos
+            and (float(area_1m) > 1050.0 or menor > 26.0 or maior > 48.0)
+        ):
             propostas_comp = _subdividir_cluster_contiguo(
                 mrr_1m=mrr_1m,
                 area_1m=area_1m,
@@ -393,6 +398,7 @@ def rodar_detector_em_lote(
     destino_gpkg: Path = PASTA_CV / "data/interim/deteccoes_brutas.gpkg",
     destino_resumo: Path = PASTA_CV / "outputs/detector_summary.json",
     usar_rotacionado: bool = True,
+    subdividir_contiguos: bool = True,
 ) -> dict[str, Any]:
     """Executa o detector em todos os blocos validos listados em coverage.gpkg."""
     cov = gpd.read_file(caminho_coverage)
@@ -425,6 +431,7 @@ def rodar_detector_em_lote(
                 nucleo_bbox=nucleo_bbox,
                 tile_id=str(linha["tile_id"]),
                 usar_rotacionado=usar_rotacionado,
+                subdividir_contiguos=subdividir_contiguos,
             )
         )
 

@@ -1,27 +1,27 @@
 {
-  "data_execucao_utc": "2026-12-07T14:49:04Z",
+  "data_execucao_utc": "2026-12-07T15:45:08Z",
   "modelo": "openai/clip-vit-base-patch32",
-  "total_avaliados": 354,
-  "duracao_inferencia_s": 4.708,
+  "total_avaliados": 584,
+  "duracao_inferencia_s": 7.626,
   "por_veredicto_clip": {
-    "rejeitado_visual": 291,
-    "aprovado_visual": 47,
-    "incerto_visual": 16
+    "rejeitado_visual": 505,
+    "aprovado_visual": 55,
+    "incerto_visual": 24
   },
   "por_classe_predita_clip": {
-    "telhado_ou_edificio": 270,
-    "quadra_tenis_descoberta": 48,
-    "outro_esporte": 16,
-    "vegetacao_ou_rua": 12,
-    "quadra_coberta": 8
+    "telhado_ou_edificio": 468,
+    "quadra_tenis_descoberta": 58,
+    "vegetacao_ou_rua": 33,
+    "quadra_coberta": 14,
+    "outro_esporte": 11
   },
   "visuais_por_veredicto": {
-    "rejeitado_visual": 280,
-    "aprovado_visual": 13,
-    "incerto_visual": 10
+    "rejeitado_visual": 494,
+    "incerto_visual": 18,
+    "aprovado_visual": 17
   },
   "apenas_osm_por_veredicto": {
-    "aprovado_visual": 34,
+    "aprovado_visual": 38,
     "rejeitado_visual": 11,
     "incerto_visual": 6
   },

@@ -70,6 +70,7 @@ def executar_benchmark_ablacao(
         tmp = Path(dir_tmp)
         gpkg_v1 = tmp / "det_v1.gpkg"
         gpkg_v2 = tmp / "det_v2.gpkg"
+        gpkg_v3 = tmp / "det_v3.gpkg"
 
         t0 = time.perf_counter()
         rodar_detector_em_lote(
@@ -77,6 +78,7 @@ def executar_benchmark_ablacao(
             destino_gpkg=gpkg_v1,
             destino_resumo=tmp / "resumo_v1.json",
             usar_rotacionado=False,
+            subdividir_contiguos=False,
         )
         tempo_v1 = round(time.perf_counter() - t0, 3)
 
@@ -86,11 +88,23 @@ def executar_benchmark_ablacao(
             destino_gpkg=gpkg_v2,
             destino_resumo=tmp / "resumo_v2.json",
             usar_rotacionado=True,
+            subdividir_contiguos=False,
         )
         tempo_v2 = round(time.perf_counter() - t1, 3)
 
+        t2 = time.perf_counter()
+        rodar_detector_em_lote(
+            caminho_coverage=caminho_coverage,
+            destino_gpkg=gpkg_v3,
+            destino_resumo=tmp / "resumo_v3.json",
+            usar_rotacionado=True,
+            subdividir_contiguos=True,
+        )
+        tempo_v3 = round(time.perf_counter() - t2, 3)
+
         gdf_v1 = gpd.read_file(gpkg_v1).to_crs(crs_trabalho)
         gdf_v2 = gpd.read_file(gpkg_v2).to_crs(crs_trabalho)
+        gdf_v3 = gpd.read_file(gpkg_v3).to_crs(crs_trabalho)
 
     metricas_v1 = avaliar_contra_osm(osm_recorte, gdf_v1, iou_min, dist_max)
     metricas_v1["tempo_relogio_s"] = tempo_v1
@@ -98,9 +112,13 @@ def executar_benchmark_ablacao(
     metricas_v2 = avaliar_contra_osm(osm_recorte, gdf_v2, iou_min, dist_max)
     metricas_v2["tempo_relogio_s"] = tempo_v2
 
+    metricas_v3 = avaliar_contra_osm(osm_recorte, gdf_v3, iou_min, dist_max)
+    metricas_v3["tempo_relogio_s"] = tempo_v3
+
     variantes: dict[str, Any] = {
         "v1_alinhado_eixos": metricas_v1,
         "v2_rotacionado": metricas_v2,
+        "v3_rotacionado_subdividido": metricas_v3,
     }
 
     if caminho_verificado_clip.exists():
@@ -119,19 +137,19 @@ def executar_benchmark_ablacao(
             res_clip = json.loads(caminho_verifier_summary.read_text(encoding="utf-8"))
             tempo_clip = float(res_clip.get("duracao_inferencia_s", 0.0))
 
-        metricas_v3 = avaliar_contra_osm(osm_recorte, visuais_aprov, iou_min, dist_max)
-        metricas_v3["tempo_relogio_s"] = round(tempo_v2 + tempo_clip, 3)
-        if metricas_v2["total_propostas"] > 0:
-            metricas_v3["reducao_propostas_vs_v2_pct"] = round(
-                100.0 * (1.0 - metricas_v3["total_propostas"] / metricas_v2["total_propostas"]),
+        metricas_v4 = avaliar_contra_osm(osm_recorte, visuais_aprov, iou_min, dist_max)
+        metricas_v4["tempo_relogio_s"] = round(tempo_v3 + tempo_clip, 3)
+        if metricas_v3["total_propostas"] > 0:
+            metricas_v4["reducao_propostas_vs_v3_pct"] = round(
+                100.0 * (1.0 - metricas_v4["total_propostas"] / metricas_v3["total_propostas"]),
                 2,
             )
 
-        metricas_v3_inc = avaliar_contra_osm(osm_recorte, visuais_aprov_ou_inc, iou_min, dist_max)
-        metricas_v3_inc["tempo_relogio_s"] = round(tempo_v2 + tempo_clip, 3)
+        metricas_v4_inc = avaliar_contra_osm(osm_recorte, visuais_aprov_ou_inc, iou_min, dist_max)
+        metricas_v4_inc["tempo_relogio_s"] = round(tempo_v3 + tempo_clip, 3)
 
-        variantes["v3_rotacionado_clip_aprovado"] = metricas_v3
-        variantes["v3_rotacionado_clip_aprovado_ou_incerto"] = metricas_v3_inc
+        variantes["v4_rotacionado_subdividido_clip_aprovado"] = metricas_v4
+        variantes["v4_rotacionado_subdividido_clip_aprovado_ou_incerto"] = metricas_v4_inc
 
     resumo = {
         "data_execucao_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),

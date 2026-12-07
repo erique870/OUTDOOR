@@ -1,9 +1,9 @@
 {
-  "data_execucao_utc": "2026-12-07T14:11:46Z",
+  "data_execucao_utc": "2026-12-07T15:42:43Z",
   "resolucao_m_px": 0.25,
   "total_blocos_alvo": 60,
   "por_status": {
-    "em_cache": 60
+    "baixado": 60
   },
   "blocos_validos": 60,
   "area_processada_km2": 14.6172,
